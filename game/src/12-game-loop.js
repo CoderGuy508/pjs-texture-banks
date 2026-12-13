@@ -11,15 +11,22 @@
     };
 
     var openHome = function() {
-        scene = "home";
-        inputQueue = [];
-        rightUseHeld = false;
-        rightUseTicks = 0;
-        mining.held = false;
-        resetMining();
-        keys = {};
-        accumulator = 0;
-        previousTime = 0;
+        saveCurrentWorld(function(error) {
+            if (error) {
+                return;
+            }
+            scene = "home";
+            worldMenu.screen = "worlds";
+            inputQueue = [];
+            rightUseHeld = false;
+            rightUseTicks = 0;
+            mining.held = false;
+            resetMining();
+            keys = {};
+            accumulator = 0;
+            previousTime = 0;
+            refreshWorlds();
+        });
     };
 
     var respawnPlayer = function() {
@@ -152,23 +159,60 @@
     };
 
     var renderHome = function() {
-        background(26, 31, 32);
-        noStroke();
-        fill(37, 44, 43);
-        rect(0, height * 0.76, width, height * 0.24);
-        fill(56, 65, 56);
-        rect(0, height * 0.76, width, 5);
-        fill(80, 92, 67);
-        rect(0, height * 0.76, width, 2);
-        buildLogo();
-        if (logoState.image) {
-            image(logoState.image, floor((width - logoState.width) / 2), floor(height * 0.20));
+        background(57, 40, 29);
+        if (textures.dirt) {
+            for (var y = 0; y < height; y += 32) {
+                for (var x = 0; x < width; x += 32) {
+                    image(textures.dirt, x, y, 32, 32);
+                }
+            }
         }
-        textAlign(CENTER, CENTER);
-        var button = homeButtonBounds();
-        var hovered = homeButtonHovered();
-        image(hudAssets.images[hovered ? "button_highlighted" : "button"], button.x, button.y, button.w, button.h);
-        drawGuiText(hasPlayed ? "Resume" : "Play", width / 2, button.y + button.h / 2 - 7, 2, "center", 255, 255, 255, true);
+        noStroke();
+        fill(0, 0, 0, 150);
+        rect(0, 0, width, height);
+        if (worldMenu.screen === "title") {
+            buildLogo();
+            if (logoState.image) {
+                image(logoState.image, floor((width - logoState.width) / 2), floor(height * 0.20));
+            }
+            var button = homeButtonBounds();
+            drawWorldButton(button, "Singleplayer", true);
+        } else if (worldMenu.screen === "worlds") {
+            drawGuiText("Select World", width / 2, 25, 2, "center", 255, 255, 255, true);
+            for (var i = 0; i < min(5, worldMenu.worlds.length - worldMenu.offset); i++) {
+                var rowY = 70 + i * 38;
+                fill(i + worldMenu.offset === worldMenu.selected ? 130 : 65);
+                rect(40, rowY, width - 80, 35);
+                fill(0, 0, 0, 180);
+                rect(41, rowY + 1, width - 82, 33);
+                drawGuiText(worldMenu.worlds[i + worldMenu.offset].name, 48, rowY + 7, 1, "left", 255, 255, 255, true);
+                drawGuiText("Local world", 48, rowY + 20, 1, "left", 170, 170, 170, true);
+            }
+            drawWorldButton(worldMenuButton(0, 2), "Play Selected World", worldMenu.selected >= 0 && !worldMenu.busy);
+            drawWorldButton(worldMenuButton(1, 2), "Create New World", !worldMenu.busy);
+            drawWorldButton({x: floor(width / 2 - 100), y: height - 28, w: 200, h: 20}, "Cancel", !worldMenu.busy);
+            if (worldMenu.worlds.length > 5) {
+                drawWorldButton({x: width - 80, y: 45, w: 20, h: 20}, "^", worldMenu.offset > 0);
+                drawWorldButton({x: width - 55, y: 45, w: 20, h: 20}, "v", worldMenu.offset + 5 < worldMenu.worlds.length);
+            }
+        } else if (worldMenu.screen === "create") {
+            drawGuiText("Create New World", width / 2, 25, 2, "center", 255, 255, 255, true);
+            drawGuiText("World Name", 55, 90, 1, "left", 210, 210, 210, true);
+            fill(180);
+            rect(54, 108, width - 108, 22);
+            fill(0);
+            rect(55, 109, width - 110, 20);
+            drawGuiText(worldMenu.name + "_", 60, 115, 1, "left", 255, 255, 255, true);
+            drawWorldButton(worldMenuButton(0, 2), "Create New World", !worldMenu.busy);
+            drawWorldButton(worldMenuButton(1, 2), "Cancel", !worldMenu.busy);
+        } else {
+            drawGuiText("Creating world...", width / 2, height / 2, 2, "center", 255, 255, 255, true);
+        }
+        if (worldMenu.error) {
+            drawGuiText(worldMenu.error.slice(0, 48), width / 2, height - 80, 1, "center", 255, 100, 100, true);
+        } else if (worldMenu.busy) {
+            drawGuiText("Saving...", width / 2, height - 80, 1, "center", 200, 200, 200, true);
+        }
     };
 
     var loadingProgress = function(logoProgress, texturesPreloaded) {
@@ -271,6 +315,11 @@
             diagnosticPhase = "loading textures";
             loadTextures(4);
         }
+        if (worldMenu.generating) {
+            updateNewWorld();
+            renderHome();
+            return;
+        }
         diagnosticPhase = "updating light";
         updateLighting();
         if (scene === "home") {
@@ -292,7 +341,7 @@
         var elapsed = min(renderElapsed, maxFrameTime);
         previousTime = now;
         accumulator += elapsed;
-        while (accumulator >= tickLength) {
+        while (accumulator >= tickLength && !worldMenu.busy) {
             diagnosticPhase = "updating game simulation";
             simulation.tick();
             accumulator = max(0, accumulator - tickLength);
@@ -313,6 +362,9 @@
         }
         if (player.health <= 0) {
             renderDeathScreen();
+        }
+        if (worldMenu.error) {
+            drawGuiText(worldMenu.error.slice(0, 48), width / 2, 20, 1, "center", 255, 100, 100, true);
         }
     };
 
@@ -372,9 +424,7 @@
                 return;
             }
             if (scene === "home") {
-                if (code === 13) {
-                    startGame();
-                }
+                worldMenuKey(code, character);
                 return;
             }
             if (player && player.health <= 0) {
@@ -451,7 +501,7 @@
                 keys[code] = true;
                 return;
             }
-            if (code === 27) {
+            if (code === 27 || code === 80) {
                 openHome();
                 return;
             }
@@ -530,6 +580,9 @@
                     updateSkyDarkness();
                 }
                 simulationTicks++;
+                if (worldMenu.currentId && simulationTicks - worldMenu.lastSaveTick >= 600 && !worldMenu.busy) {
+                    saveCurrentWorld();
+                }
             }
         }
     };
@@ -561,7 +614,7 @@
         },
         keyDown: function(code, character) {
             if (scene === "home" || !startupComplete) {
-                handleKeyDown(code);
+                handleKeyDown(code, character);
             } else {
                 enqueueInput("down", code, character);
             }

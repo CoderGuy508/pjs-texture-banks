@@ -12316,8 +12316,8 @@ var game = (function() {
             return;
         }
         if (scene === "home") {
-            if (button === LEFT && homeButtonHovered()) {
-                startGame();
+            if (button === LEFT) {
+                worldMenuClick();
             }
             return;
         }
@@ -17744,6 +17744,667 @@ var game = (function() {
         inventoryPage = 0;
     };
 
+    var worldStorage = (function() {
+        var database = null;
+        var waiting = [];
+        var opening = false;
+        var failure = function(error) {
+            var message = error && error.message ? error.message : String(error || "Storage is unavailable");
+            return "World storage: " + message;
+        };
+        var open = function(callback) {
+            if (database) {
+                callback(null, database);
+                return;
+            }
+            waiting.push(callback);
+            if (opening) {
+                return;
+            }
+            opening = true;
+            var settled = false;
+            var finish = function(error, result) {
+                if (settled) {
+                    return;
+                }
+                settled = true;
+                opening = false;
+                var callbacks = waiting;
+                waiting = [];
+                for (var i = 0; i < callbacks.length; i++) {
+                    callbacks[i](error, result);
+                }
+            };
+            try {
+                if (!assetHost.indexedDB) {
+                    finish("World storage is unavailable in this browser.");
+                    return;
+                }
+                var request = assetHost.indexedDB.open("minecraft-khan-worlds", 1);
+                request.onupgradeneeded = function() {
+                    if (!request.result.objectStoreNames.contains("worlds")) {
+                        request.result.createObjectStore("worlds", {keyPath: "id"});
+                    }
+                };
+                request.onerror = function() {
+                    finish(failure(request.error));
+                };
+                request.onblocked = function() {
+                    finish("World storage is blocked by another open game tab.");
+                };
+                request.onsuccess = function() {
+                    if (settled) {
+                        request.result.close();
+                        return;
+                    }
+                    database = request.result;
+                    database.onversionchange = function() {
+                        database.close();
+                        database = null;
+                    };
+                    finish(null, database);
+                };
+            } catch (error) {
+                finish(failure(error));
+            }
+        };
+        var transact = function(mode, action, callback) {
+            open(function(error, connection) {
+                if (error) {
+                    callback(error);
+                    return;
+                }
+                try {
+                    var transaction = connection.transaction("worlds", mode);
+                    var request = action(transaction.objectStore("worlds"));
+                    var result;
+                    request.onsuccess = function() {
+                        result = request.result;
+                    };
+                    transaction.oncomplete = function() {
+                        callback(null, result);
+                    };
+                    transaction.onabort = function() {
+                        callback(failure(transaction.error || request.error));
+                    };
+                } catch (exception) {
+                    callback(failure(exception));
+                }
+            });
+        };
+        return {
+            list: function(callback) {
+                transact("readonly", function(store) {
+                    return store.getAll();
+                }, callback);
+            },
+            read: function(id, callback) {
+                transact("readonly", function(store) {
+                    return store.get(id);
+                }, callback);
+            },
+            write: function(record, callback) {
+                transact("readwrite", function(store) {
+                    return store.put(record);
+                }, callback);
+            }
+        };
+    }());
+    var saveTypes = {
+        Player: Player,
+        Cow: Cow,
+        Pig: Pig,
+        Sheep: Sheep,
+        Zombie: Zombie,
+        Skeleton: Skeleton,
+        Creeper: Creeper,
+        ItemEntity: ItemEntity,
+        ExperienceOrb: ExperienceOrb,
+        FallingBlock: FallingBlock,
+        PrimedTnt: PrimedTnt,
+        Snowball: Snowball,
+        Arrow: Arrow,
+        WindCharge: WindCharge,
+        StatusEffect: StatusEffect
+    };
+
+    var worldSnapshot = function() {
+        var savedChunks = {};
+        var chunkKeys = Object.keys(chunks);
+        for (var chunkIndex = 0; chunkIndex < chunkKeys.length; chunkIndex++) {
+            var chunkKey = chunkKeys[chunkIndex];
+            var chunk = chunks[chunkKey];
+            var savedChunk = {x: chunk.x, subchunks: {}};
+            var sectionKeys = Object.keys(chunk.subchunks);
+            for (var sectionIndex = 0; sectionIndex < sectionKeys.length; sectionIndex++) {
+                var sectionKey = sectionKeys[sectionIndex];
+                var section = chunk.subchunks[sectionKey];
+                savedChunk.subchunks[sectionKey] = {
+                    y: section.y,
+                    blocks: section.blocks,
+                    blockCount: section.blockCount,
+                    randomTickCount: section.randomTickCount,
+                    meshRevision: section.meshRevision,
+                    enchantingTables: section.enchantingTables
+                };
+            }
+            savedChunks[chunkKey] = savedChunk;
+        }
+        var state = {
+            seed: worldSeed,
+            minX: worldMinX,
+            maxX: worldMaxX,
+            generationMinX: generationMinX,
+            generationMaxX: generationMaxX,
+            generationActive: generationActive,
+            generationStarted: generationStarted,
+            generationColumn: generationColumn,
+            decorationColumn: decorationColumn,
+            plantColumn: plantColumn,
+            chunks: savedChunks,
+            chunkEdits: chunkEdits,
+            sleepingEntities: sleepingEntities,
+            torchesByChunk: torchesByChunk,
+            furnacesByChunk: furnacesByChunk,
+            chestsByChunk: chestsByChunk,
+            blockStates: blockStates,
+            blockEntities: blockEntities,
+            blockRevisions: blockRevisions,
+            biomeOverrides: biomeOverrides,
+            entities: entities,
+            player: player,
+            hotbar: hotbar,
+            inventory: inventory,
+            armor: armor,
+            offhand: offhand,
+            crafting: crafting,
+            craftingSize: craftingSize,
+            inventoryOpen: inventoryOpen,
+            openChest: openChest,
+            openFurnace: openFurnace,
+            openAnvil: openAnvil,
+            openEnchanting: openEnchanting,
+            cursorStack: cursorStack,
+            inventoryPage: inventoryPage,
+            selectedSlot: selectedSlot,
+            enchantingSeed: enchantingSeed,
+            worldClock: worldClock,
+            weather: weather,
+            bedRespawn: bedRespawn,
+            sleepState: sleepState,
+            simulationTicks: simulationTicks,
+            windChargeCooldownUntil: windChargeCooldownUntil,
+            savedMillis: millis(),
+            neighborQueue: neighborQueue,
+            waterQueue: waterQueue,
+            waterQueueHead: waterQueueHead,
+            pendingWater: pendingWater,
+            lavaQueue: lavaQueue,
+            lavaQueueHead: lavaQueueHead,
+            pendingLava: pendingLava,
+            fireQueue: fireQueue,
+            fireQueueHead: fireQueueHead,
+            scheduledFire: scheduledFire,
+            fallingBlockQueue: fallingBlockQueue,
+            pendingFallingBlocks: pendingFallingBlocks
+        };
+        var typed = [];
+        var seen = new WeakSet();
+        var queue = [entities, sleepingEntities, player, sleepState];
+        var names = Object.keys(saveTypes);
+        while (queue.length) {
+            var value = queue.pop();
+            if (!value || typeof value !== "object" || seen.has(value)) {
+                continue;
+            }
+            seen.add(value);
+            var matched = false;
+            for (var i = 0; i < names.length; i++) {
+                if (Object.getPrototypeOf(value) === saveTypes[names[i]].prototype) {
+                    typed.push({value: value, type: names[i]});
+                    matched = true;
+                    break;
+                }
+            }
+            if (!matched && (value instanceof Entity || value instanceof StatusEffect)) {
+                throw new Error("Cannot save an unknown entity type.");
+            }
+            var keys = Object.keys(value);
+            for (var j = 0; j < keys.length; j++) {
+                if (value[keys[j]] && typeof value[keys[j]] === "object") {
+                    queue.push(value[keys[j]]);
+                }
+            }
+        }
+        return {version: 1, state: state, typed: typed};
+    };
+
+    var restoreWorld = function(snapshot) {
+        if (!snapshot || snapshot.version !== 1 || !snapshot.state || !snapshot.typed) {
+            throw new Error("Unsupported or damaged world save.");
+        }
+        for (var i = 0; i < snapshot.typed.length; i++) {
+            var entry = snapshot.typed[i];
+            if (!saveTypes[entry.type]) {
+                throw new Error("Unknown saved entity: " + entry.type);
+            }
+            Object.setPrototypeOf(entry.value, saveTypes[entry.type].prototype);
+        }
+        var data = snapshot.state;
+        if (!(data.player instanceof Player) || !data.chunks || !data.entities || !data.inventory) {
+            throw new Error("World save is missing required data.");
+        }
+        worldSeed = data.seed;
+        worldMinX = data.minX;
+        worldMaxX = data.maxX;
+        generationMinX = data.generationMinX;
+        generationMaxX = data.generationMaxX;
+        generationActive = data.generationActive;
+        generationStarted = data.generationStarted;
+        generationColumn = data.generationColumn;
+        decorationColumn = data.decorationColumn;
+        plantColumn = data.plantColumn;
+        chunks = data.chunks;
+        chunkEdits = data.chunkEdits;
+        sleepingEntities = data.sleepingEntities;
+        torchesByChunk = data.torchesByChunk;
+        furnacesByChunk = data.furnacesByChunk;
+        chestsByChunk = data.chestsByChunk;
+        blockStates = data.blockStates;
+        blockEntities = data.blockEntities;
+        blockRevisions = data.blockRevisions;
+        biomeOverrides = data.biomeOverrides;
+        entities = data.entities;
+        player = data.player;
+        hotbar = data.hotbar;
+        inventory = data.inventory;
+        armor = data.armor;
+        offhand = data.offhand;
+        crafting = data.crafting;
+        craftingSize = data.craftingSize;
+        cursorStack = data.cursorStack;
+        inventoryPage = data.inventoryPage;
+        selectedSlot = data.selectedSlot;
+        enchantingSeed = data.enchantingSeed;
+        worldClock = data.worldClock;
+        weather = data.weather;
+        bedRespawn = data.bedRespawn;
+        sleepState = data.sleepState;
+        simulationTicks = data.simulationTicks;
+        windChargeCooldownUntil = data.windChargeCooldownUntil || 0;
+        neighborQueue = data.neighborQueue;
+        waterQueue = data.waterQueue;
+        waterQueueHead = data.waterQueueHead;
+        pendingWater = data.pendingWater;
+        lavaQueue = data.lavaQueue;
+        lavaQueueHead = data.lavaQueueHead;
+        pendingLava = data.pendingLava;
+        fireQueue = data.fireQueue;
+        fireQueueHead = data.fireQueueHead;
+        scheduledFire = data.scheduledFire;
+        fallingBlockQueue = data.fallingBlockQueue;
+        pendingFallingBlocks = data.pendingFallingBlocks;
+        inventoryOpen = data.inventoryOpen;
+        openChest = data.openChest;
+        openFurnace = data.openFurnace;
+        openAnvil = data.openAnvil;
+        openEnchanting = data.openEnchanting;
+        noisePermutation = null;
+        noiseOrigin = null;
+        terrainSurfaceCache = {};
+        terrainSurfaceCacheSize = 0;
+        precipitationHeightCache = {};
+        precipitationHeightCacheSize = 0;
+        treeFadeLevels = {};
+        particles = [];
+        var clockShift = typeof data.savedMillis === "number" ? millis() - data.savedMillis : 0;
+        for (var entityIndex = 0; entityIndex < snapshot.typed.length; entityIndex++) {
+            var savedEntity = snapshot.typed[entityIndex].value;
+            if (savedEntity instanceof Entity) {
+                if (savedEntity.hurtTime > 0) {
+                    savedEntity.hurtTime += clockShift;
+                }
+                if (savedEntity.healthFlashUntil > 0) {
+                    savedEntity.healthFlashUntil += clockShift;
+                }
+                if (savedEntity.deathTime > 0) {
+                    savedEntity.deathTime += clockShift;
+                }
+            }
+        }
+        lastInventoryClick = 0;
+        lastInventoryItem = null;
+        lastInventorySlots = null;
+        nextMiningTick = 0;
+        mining.held = false;
+        rightUseHeld = false;
+        rightUseTicks = 0;
+        resetMining();
+        lighting.sky = null;
+        lighting.block = null;
+        lighting.geometry = null;
+        lighting.pending = null;
+        lighting.minX = worldMinX;
+        lighting.maxX = worldMaxX;
+        lighting.dirty = true;
+        for (var renderIndex = 0; renderIndex < worldRenderer.sections.length; renderIndex++) {
+            worldRenderer.releaseSection(worldRenderer.sections[renderIndex]);
+        }
+        worldRenderer.sections = [];
+        lighting.heldTorch = null;
+        lightingRuns = null;
+        camera.initialized = false;
+        hasPlayed = true;
+    };
+    var worldMenu = {
+        screen: "title",
+        worlds: [],
+        selected: -1,
+        offset: 0,
+        name: "New World",
+        currentId: null,
+        currentName: "",
+        busy: false,
+        error: "",
+        lastSaveTick: 0,
+        generating: false
+    };
+
+    var refreshWorlds = function() {
+        worldMenu.busy = true;
+        worldMenu.error = "";
+        worldStorage.list(function(error, records) {
+            worldMenu.busy = false;
+            if (error) {
+                worldMenu.error = error;
+                return;
+            }
+            worldMenu.worlds = records || [];
+            worldMenu.worlds.sort(function(a, b) {
+                return b.updated - a.updated;
+            });
+            worldMenu.selected = worldMenu.worlds.length ? 0 : -1;
+            worldMenu.offset = 0;
+        });
+    };
+
+    var saveCurrentWorld = function(after) {
+        if (!worldMenu.currentId || worldMenu.busy) {
+            if (after) {
+                after("World storage is busy.");
+            }
+            return;
+        }
+        worldMenu.busy = true;
+        worldMenu.error = "";
+        var record;
+        try {
+            record = {
+                id: worldMenu.currentId,
+                name: worldMenu.currentName,
+                updated: Date.now(),
+                snapshot: worldSnapshot()
+            };
+        } catch (error) {
+            worldMenu.busy = false;
+            worldMenu.lastSaveTick = simulationTicks;
+            worldMenu.error = String(error);
+            if (after) {
+                after(worldMenu.error);
+            }
+            return;
+        }
+        worldStorage.write(record, function(error) {
+            worldMenu.busy = false;
+            worldMenu.lastSaveTick = simulationTicks;
+            if (error) {
+                worldMenu.error = error;
+            }
+            if (after) {
+                after(error);
+            }
+        });
+    };
+
+    var loadSelectedWorld = function() {
+        if (worldMenu.busy || worldMenu.selected < 0) {
+            return;
+        }
+        var chosen = worldMenu.worlds[worldMenu.selected];
+        worldMenu.busy = true;
+        worldStorage.read(chosen.id, function(error, record) {
+            worldMenu.busy = false;
+            if (error || !record) {
+                worldMenu.error = error || "World could not be found.";
+                return;
+            }
+            try {
+                restoreWorld(record.snapshot);
+                worldMenu.currentId = record.id;
+                worldMenu.currentName = record.name;
+                worldMenu.lastSaveTick = simulationTicks;
+                worldMenu.error = "";
+                startGame();
+            } catch (exception) {
+                worldMenu.error = "Could not load world: " + exception.message;
+            }
+        });
+    };
+
+    var createNewWorld = function() {
+        if (worldMenu.busy) {
+            return;
+        }
+        worldMenu.currentId = Date.now().toString(36) + "-" + floor(random(2147483647)).toString(36);
+        worldMenu.currentName = worldMenu.name.replace(/^\s+|\s+$/g, "") || "New World";
+        worldSeed = floor(random(2147483647));
+        worldMinX = -32;
+        worldMaxX = 63;
+        generationMinX = -32;
+        generationMaxX = 63;
+        generationColumn = -32;
+        decorationColumn = generationMinX - maxTreeSpread;
+        plantColumn = -32;
+        generationActive = true;
+        generationStarted = false;
+        chunks = {};
+        chunkEdits = {};
+        sleepingEntities = {};
+        torchesByChunk = {};
+        furnacesByChunk = {};
+        chestsByChunk = {};
+        blockStates = {};
+        blockEntities = {};
+        blockRevisions = {};
+        biomeOverrides = {};
+        entities = [];
+        particles = [];
+        neighborQueue = [];
+        waterQueue = [];
+        waterQueueHead = 0;
+        pendingWater = {};
+        lavaQueue = [];
+        lavaQueueHead = 0;
+        pendingLava = {};
+        fireQueue = [];
+        fireQueueHead = 0;
+        scheduledFire = {};
+        fallingBlockQueue = [];
+        pendingFallingBlocks = {};
+        noisePermutation = null;
+        noiseOrigin = null;
+        terrainSurfaceCache = {};
+        terrainSurfaceCacheSize = 0;
+        precipitationHeightCache = {};
+        precipitationHeightCacheSize = 0;
+        treeFadeLevels = {};
+        bedRespawn = null;
+        sleepState = null;
+        simulationTicks = 0;
+        windChargeCooldownUntil = 0;
+        lastInventoryClick = 0;
+        lastInventoryItem = null;
+        lastInventorySlots = null;
+        nextMiningTick = 0;
+        mining.held = false;
+        rightUseHeld = false;
+        rightUseTicks = 0;
+        resetMining();
+        worldClock = {ticks: 6000, skyDarkness: 0};
+        weather = {raining: false, remaining: 12000, snowAccumulationHeight: 1, intensity: 0, previousIntensity: 0, splashes: []};
+        hotbar = [null, null, null, null, null, null, null, null, null];
+        inventory = [];
+        for (var i = 0; i < inventoryPageSize * inventoryPages; i++) {
+            inventory.push(null);
+        }
+        armor = [null, null, null, null];
+        offhand = [null];
+        crafting = [null, null, null, null, null, null, null, null, null];
+        craftingSize = 2;
+        inventoryOpen = false;
+        cursorStack = null;
+        inventoryPage = 0;
+        selectedSlot = 0;
+        enchantingSeed = floor(random(2147483647));
+        openChest = null;
+        openFurnace = null;
+        openAnvil = null;
+        openEnchanting = null;
+        lighting.sky = null;
+        lighting.block = null;
+        lighting.geometry = null;
+        lighting.pending = null;
+        lighting.minX = worldMinX;
+        lighting.maxX = worldMaxX;
+        lighting.dirty = true;
+        for (var renderIndex = 0; renderIndex < worldRenderer.sections.length; renderIndex++) {
+            worldRenderer.releaseSection(worldRenderer.sections[renderIndex]);
+        }
+        worldRenderer.sections = [];
+        lighting.heldTorch = null;
+        lightingRuns = null;
+        camera.initialized = false;
+        hasPlayed = false;
+        worldMenu.generating = true;
+        worldMenu.screen = "generating";
+        worldMenu.error = "";
+    };
+
+    var updateNewWorld = function() {
+        if (!worldMenu.generating || !createWorld()) {
+            return;
+        }
+        scheduleGeneratedWater(worldMinX, worldMaxX);
+        player = new Player(6 * tileSize, (terrainSurface(6) - 3) * tileSize);
+        entities.push(player);
+        stockStartingInventory();
+        hasPlayed = true;
+        worldMenu.generating = false;
+        saveCurrentWorld(function(error) {
+            if (error) {
+                worldMenu.screen = "create";
+            } else {
+                startGame();
+            }
+        });
+    };
+
+    var worldMenuButton = function(index, total) {
+        var w = min(200, width - 40);
+        var gap = 4;
+        var buttonWidth = total > 1 ? (w - gap) / 2 : w;
+        return {x: floor((width - w) / 2 + index * (buttonWidth + gap)), y: height - 55, w: buttonWidth, h: 20};
+    };
+
+    var withinMenuButton = function(button) {
+        return inputX() >= button.x && inputX() < button.x + button.w && inputY() >= button.y && inputY() < button.y + button.h;
+    };
+
+    var drawWorldButton = function(button, label, enabled) {
+        var hovered = enabled && mouseX >= button.x && mouseX < button.x + button.w && mouseY >= button.y && mouseY < button.y + button.h;
+        var sprite = enabled ? hovered ? "button_highlighted" : "button" : "button_disabled";
+        image(hudAssets.images[sprite], button.x, button.y, button.w, button.h);
+        var shade = enabled ? 255 : 150;
+        drawGuiText(label, button.x + button.w / 2, button.y + (button.h - 8) / 2, 1, "center", shade, shade, shade, true);
+    };
+
+    var worldMenuClick = function() {
+        if (worldMenu.busy || worldMenu.generating) {
+            return;
+        }
+        if (worldMenu.screen === "title") {
+            if (homeButtonHovered()) {
+                worldMenu.screen = "worlds";
+                refreshWorlds();
+            }
+            return;
+        }
+        if (worldMenu.screen === "worlds") {
+            for (var i = 0; i < min(5, worldMenu.worlds.length - worldMenu.offset); i++) {
+                var y = 70 + i * 38;
+                if (inputX() >= 40 && inputX() < width - 40 && inputY() >= y && inputY() < y + 35) {
+                    worldMenu.selected = i + worldMenu.offset;
+                    return;
+                }
+            }
+            if (inputY() >= height - 28 && inputY() < height - 8 && inputX() >= width / 2 - 100 && inputX() < width / 2 + 100) {
+                worldMenu.screen = "title";
+            } else if (inputY() >= 45 && inputY() < 65 && inputX() >= width - 80 && inputX() < width - 60) {
+                worldMenu.offset = max(0, worldMenu.offset - 1);
+            } else if (inputY() >= 45 && inputY() < 65 && inputX() >= width - 55 && inputX() < width - 35) {
+                worldMenu.offset = min(max(0, worldMenu.worlds.length - 5), worldMenu.offset + 1);
+            } else if (withinMenuButton(worldMenuButton(0, 2))) {
+                loadSelectedWorld();
+            } else if (withinMenuButton(worldMenuButton(1, 2))) {
+                worldMenu.screen = "create";
+            }
+            return;
+        }
+        if (worldMenu.screen === "create") {
+            if (withinMenuButton(worldMenuButton(0, 2))) {
+                createNewWorld();
+            } else if (withinMenuButton(worldMenuButton(1, 2))) {
+                worldMenu.screen = "worlds";
+                refreshWorlds();
+            }
+        }
+    };
+
+    var worldMenuKey = function(code, character) {
+        if (worldMenu.busy || worldMenu.generating) {
+            return;
+        }
+        if (code === 27) {
+            if (worldMenu.screen === "create") {
+                worldMenu.screen = "worlds";
+                refreshWorlds();
+            } else if (worldMenu.screen === "worlds") {
+                worldMenu.screen = "title";
+            } else if (worldMenu.currentId) {
+                startGame();
+            }
+        } else if (worldMenu.screen === "worlds" && (code === 38 || code === 40)) {
+            if (worldMenu.worlds.length) {
+                worldMenu.selected = constrain(worldMenu.selected + (code === 38 ? -1 : 1), 0, worldMenu.worlds.length - 1);
+                worldMenu.offset = constrain(worldMenu.offset, max(0, worldMenu.selected - 4), worldMenu.selected);
+            }
+        } else if (code === 13) {
+            if (worldMenu.screen === "title") {
+                worldMenu.screen = "worlds";
+                refreshWorlds();
+            } else if (worldMenu.screen === "worlds") {
+                loadSelectedWorld();
+            } else if (worldMenu.screen === "create") {
+                createNewWorld();
+            }
+        } else if (worldMenu.screen === "create") {
+            if (code === 8) {
+                worldMenu.name = worldMenu.name.slice(0, -1);
+            } else if (character && character.length === 1 && character >= " " && character <= "~" && worldMenu.name.length < 30) {
+                worldMenu.name += character;
+            }
+        }
+    };
     var startGame = function() {
         if (!hasPlayed) {
             stockStartingInventory();
@@ -17757,15 +18418,22 @@ var game = (function() {
     };
 
     var openHome = function() {
-        scene = "home";
-        inputQueue = [];
-        rightUseHeld = false;
-        rightUseTicks = 0;
-        mining.held = false;
-        resetMining();
-        keys = {};
-        accumulator = 0;
-        previousTime = 0;
+        saveCurrentWorld(function(error) {
+            if (error) {
+                return;
+            }
+            scene = "home";
+            worldMenu.screen = "worlds";
+            inputQueue = [];
+            rightUseHeld = false;
+            rightUseTicks = 0;
+            mining.held = false;
+            resetMining();
+            keys = {};
+            accumulator = 0;
+            previousTime = 0;
+            refreshWorlds();
+        });
     };
 
     var respawnPlayer = function() {
@@ -17898,23 +18566,60 @@ var game = (function() {
     };
 
     var renderHome = function() {
-        background(26, 31, 32);
-        noStroke();
-        fill(37, 44, 43);
-        rect(0, height * 0.76, width, height * 0.24);
-        fill(56, 65, 56);
-        rect(0, height * 0.76, width, 5);
-        fill(80, 92, 67);
-        rect(0, height * 0.76, width, 2);
-        buildLogo();
-        if (logoState.image) {
-            image(logoState.image, floor((width - logoState.width) / 2), floor(height * 0.20));
+        background(57, 40, 29);
+        if (textures.dirt) {
+            for (var y = 0; y < height; y += 32) {
+                for (var x = 0; x < width; x += 32) {
+                    image(textures.dirt, x, y, 32, 32);
+                }
+            }
         }
-        textAlign(CENTER, CENTER);
-        var button = homeButtonBounds();
-        var hovered = homeButtonHovered();
-        image(hudAssets.images[hovered ? "button_highlighted" : "button"], button.x, button.y, button.w, button.h);
-        drawGuiText(hasPlayed ? "Resume" : "Play", width / 2, button.y + button.h / 2 - 7, 2, "center", 255, 255, 255, true);
+        noStroke();
+        fill(0, 0, 0, 150);
+        rect(0, 0, width, height);
+        if (worldMenu.screen === "title") {
+            buildLogo();
+            if (logoState.image) {
+                image(logoState.image, floor((width - logoState.width) / 2), floor(height * 0.20));
+            }
+            var button = homeButtonBounds();
+            drawWorldButton(button, "Singleplayer", true);
+        } else if (worldMenu.screen === "worlds") {
+            drawGuiText("Select World", width / 2, 25, 2, "center", 255, 255, 255, true);
+            for (var i = 0; i < min(5, worldMenu.worlds.length - worldMenu.offset); i++) {
+                var rowY = 70 + i * 38;
+                fill(i + worldMenu.offset === worldMenu.selected ? 130 : 65);
+                rect(40, rowY, width - 80, 35);
+                fill(0, 0, 0, 180);
+                rect(41, rowY + 1, width - 82, 33);
+                drawGuiText(worldMenu.worlds[i + worldMenu.offset].name, 48, rowY + 7, 1, "left", 255, 255, 255, true);
+                drawGuiText("Local world", 48, rowY + 20, 1, "left", 170, 170, 170, true);
+            }
+            drawWorldButton(worldMenuButton(0, 2), "Play Selected World", worldMenu.selected >= 0 && !worldMenu.busy);
+            drawWorldButton(worldMenuButton(1, 2), "Create New World", !worldMenu.busy);
+            drawWorldButton({x: floor(width / 2 - 100), y: height - 28, w: 200, h: 20}, "Cancel", !worldMenu.busy);
+            if (worldMenu.worlds.length > 5) {
+                drawWorldButton({x: width - 80, y: 45, w: 20, h: 20}, "^", worldMenu.offset > 0);
+                drawWorldButton({x: width - 55, y: 45, w: 20, h: 20}, "v", worldMenu.offset + 5 < worldMenu.worlds.length);
+            }
+        } else if (worldMenu.screen === "create") {
+            drawGuiText("Create New World", width / 2, 25, 2, "center", 255, 255, 255, true);
+            drawGuiText("World Name", 55, 90, 1, "left", 210, 210, 210, true);
+            fill(180);
+            rect(54, 108, width - 108, 22);
+            fill(0);
+            rect(55, 109, width - 110, 20);
+            drawGuiText(worldMenu.name + "_", 60, 115, 1, "left", 255, 255, 255, true);
+            drawWorldButton(worldMenuButton(0, 2), "Create New World", !worldMenu.busy);
+            drawWorldButton(worldMenuButton(1, 2), "Cancel", !worldMenu.busy);
+        } else {
+            drawGuiText("Creating world...", width / 2, height / 2, 2, "center", 255, 255, 255, true);
+        }
+        if (worldMenu.error) {
+            drawGuiText(worldMenu.error.slice(0, 48), width / 2, height - 80, 1, "center", 255, 100, 100, true);
+        } else if (worldMenu.busy) {
+            drawGuiText("Saving...", width / 2, height - 80, 1, "center", 200, 200, 200, true);
+        }
     };
 
     var loadingProgress = function(logoProgress, texturesPreloaded) {
@@ -18017,6 +18722,11 @@ var game = (function() {
             diagnosticPhase = "loading textures";
             loadTextures(4);
         }
+        if (worldMenu.generating) {
+            updateNewWorld();
+            renderHome();
+            return;
+        }
         diagnosticPhase = "updating light";
         updateLighting();
         if (scene === "home") {
@@ -18038,7 +18748,7 @@ var game = (function() {
         var elapsed = min(renderElapsed, maxFrameTime);
         previousTime = now;
         accumulator += elapsed;
-        while (accumulator >= tickLength) {
+        while (accumulator >= tickLength && !worldMenu.busy) {
             diagnosticPhase = "updating game simulation";
             simulation.tick();
             accumulator = max(0, accumulator - tickLength);
@@ -18059,6 +18769,9 @@ var game = (function() {
         }
         if (player.health <= 0) {
             renderDeathScreen();
+        }
+        if (worldMenu.error) {
+            drawGuiText(worldMenu.error.slice(0, 48), width / 2, 20, 1, "center", 255, 100, 100, true);
         }
     };
 
@@ -18118,9 +18831,7 @@ var game = (function() {
                 return;
             }
             if (scene === "home") {
-                if (code === 13) {
-                    startGame();
-                }
+                worldMenuKey(code, character);
                 return;
             }
             if (player && player.health <= 0) {
@@ -18197,7 +18908,7 @@ var game = (function() {
                 keys[code] = true;
                 return;
             }
-            if (code === 27) {
+            if (code === 27 || code === 80) {
                 openHome();
                 return;
             }
@@ -18276,6 +18987,9 @@ var game = (function() {
                     updateSkyDarkness();
                 }
                 simulationTicks++;
+                if (worldMenu.currentId && simulationTicks - worldMenu.lastSaveTick >= 600 && !worldMenu.busy) {
+                    saveCurrentWorld();
+                }
             }
         }
     };
@@ -18307,7 +19021,7 @@ var game = (function() {
         },
         keyDown: function(code, character) {
             if (scene === "home" || !startupComplete) {
-                handleKeyDown(code);
+                handleKeyDown(code, character);
             } else {
                 enqueueInput("down", code, character);
             }

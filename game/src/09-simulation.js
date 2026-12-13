@@ -1207,8 +1207,8 @@
             return;
         }
         if (scene === "home") {
-            if (button === LEFT && homeButtonHovered()) {
-                startGame();
+            if (button === LEFT) {
+                worldMenuClick();
             }
             return;
         }
