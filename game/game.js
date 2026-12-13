@@ -10841,22 +10841,108 @@ var game = (function() {
         }
         if (type.name === "stone" || type.name === "cobblestone" || type.name === "deepslate" ||
                 type.name === "cobbled_deepslate" || type.name === "granite" || type.name === "diorite" ||
-                type.name === "andesite") {
+                type.name === "andesite" || type.name === "iron_block" || type.name === "gold_block" ||
+                type.name === "diamond_block" || type.name === "emerald_block") {
             return 6;
         }
-        if (type.glass || type.plant || type.leaves || type.torch || type.fire) {
+        if (type.name.indexOf("_ore") >= 0) {
+            return 3;
+        }
+        if (type.plant || type.torch || type.fire) {
+            return 0;
+        }
+        if (type.leaves) {
+            return 0.2;
+        }
+        if (type.glass) {
             return 0.3;
         }
+        if (type.log) {
+            return 2;
+        }
+        if (type.wood || type.fence || type.fenceGate || type.name.indexOf("planks") >= 0 ||
+                (type.slab || type.stair) && type.texture && type.texture.indexOf("planks") >= 0) {
+            return 3;
+        }
         return max(0, type.hardness || 0);
+    };
+
+    var explosionBlockDrops = function(id, state) {
+        var type = blockTypes[id];
+        var drops = [];
+        var add = function(name, count) {
+            if (name && itemTypes[name] && count > 0) {
+                drops.push({id: name, count: count});
+            }
+        };
+        if (type.glass) {
+            return drops;
+        }
+        if (type.crop && type.cropAge !== undefined) {
+            var crop = type.crop;
+            if (type.cropAge === crop.maxAge) {
+                add(crop.produce, 1);
+                var seeds = 1;
+                for (var roll = 0; roll < 3; roll++) {
+                    if (random(1) < 4 / 7) {
+                        seeds++;
+                    }
+                }
+                add(crop.seed, seeds);
+                if (crop.produce === "potato" && random(1) < 0.02) {
+                    add("poisonous_potato", 1);
+                }
+            } else {
+                add(crop.seed, 1);
+            }
+            return drops;
+        }
+        if (type.leaves) {
+            var tree = type.leaves;
+            if (!tree.hanging && random(1) < (tree.saplingChance || 0.05)) {
+                add(tree.plantItem, 1);
+            }
+            if (random(1) < 0.02) {
+                add("stick", 1 + floor(random(2)));
+            }
+            if (tree.apples && random(1) < 0.005) {
+                add("apple", 1);
+            }
+            return drops;
+        }
+        if (id === 22) {
+            if (random(1) < 0.125) {
+                add("wheat_seeds", 1);
+            }
+        } else if (id === bookshelfId) {
+            add("book", 3);
+        } else if (id === snowBlockId || type.snowLayers) {
+            add("snowball", type.snowLayers || 4);
+        } else if (type.cropAge === undefined) {
+            var name = type.farmland ? "dirt" : type.oreDrop ? type.oreDrop.drop :
+                type.drop || blockDrops[id] || type.name;
+            if (id === 18 && random(1) < 0.1) {
+                name = "flint";
+            }
+            var count = type.slab && state && state.double ? 2 : type.oreDrop ? type.oreDrop.minDrop || 1 : 1;
+            if (type.oreDrop && type.oreDrop.maxDrop) {
+                count += floor(random(type.oreDrop.maxDrop - count + 1));
+            }
+            add(name, count);
+        }
+        return drops;
     };
 
     var explosionExposure = function(x, y, entity) {
         var visible = 0;
         var samples = 0;
-        for (var row = 0; row < 3; row++) {
-            for (var column = 0; column < 3; column++) {
-                var targetX = entity.x + entity.w * (column + 0.5) / 3;
-                var targetY = entity.y + entity.h * (row + 0.5) / 3;
+        var stepX = 1 / (entity.w / tileSize * 2 + 1);
+        var stepY = 1 / (entity.h / tileSize * 2 + 1);
+        var offsetX = (1 - floor(1 / stepX) * stepX) / 2;
+        for (var row = 0; row <= 1; row += stepY) {
+            for (var column = 0; column <= 1; column += stepX) {
+                var targetX = entity.x + entity.w * column + offsetX * tileSize;
+                var targetY = entity.y + entity.h * row;
                 if (!mobSightBlocked(x, y, targetX, targetY)) {
                     visible++;
                 }
@@ -10922,8 +11008,19 @@ var game = (function() {
             }
             if (distance > 0 && impact > 0) {
                 var resistance = constrain(entity.explosionKnockbackResistance || 0, 0, 1);
-                entity.vx += dx / distance * impact * (1 - resistance) * tileSize;
-                entity.vy += dy / distance * impact * (1 - resistance) * tileSize;
+                var equipment = entity === player ? armor : entity.armorEquipment || [];
+                var blastProtection = 0;
+                for (var armorIndex = 0; armorIndex < equipment.length; armorIndex++) {
+                    blastProtection = max(blastProtection, enchantmentLevel(equipment[armorIndex], "blast_protection"));
+                }
+                var knockback = impact * (1 - resistance) * max(0, 1 - 0.15 * blastProtection);
+                var eyeY = entity.living ? entity.y + entity.h - (entity.eyeHeight || 0) * tileSize : entity.y + entity.h / 2;
+                var knockbackY = eyeY - this.y;
+                var directionLength = sqrt(dx * dx + knockbackY * knockbackY);
+                if (directionLength > 0) {
+                    entity.vx += dx / directionLength * knockback * tileSize;
+                    entity.vy += knockbackY / directionLength * knockback * tileSize;
+                }
             }
         }
         var keys = Object.keys(affected);
@@ -10936,12 +11033,23 @@ var game = (function() {
             }
             if (block.tnt) {
                 primeTnt(position.x, position.y, 10 + floor(random(20)), this.source);
-            } else if (breakBlock(position.x, position.y)) {
-                var drop = block.drop || blockDrops[blockId] || block.name;
-                var survives = this.source instanceof PrimedTnt || random(1) < 1 / this.power;
-                if (drop && itemTypes[drop] && survives) {
-                    dropItem(drop, 1, (position.x + 0.375) * tileSize, (position.y + 0.35) * tileSize,
-                        random(-0.04, 0.04) * tileSize, -0.14 * tileSize);
+            } else {
+                var drops = explosionBlockDrops(blockId, blockStates[blockKey(position.x, position.y)]);
+                if (!breakBlock(position.x, position.y)) {
+                    continue;
+                }
+                for (var dropIndex = 0; dropIndex < drops.length; dropIndex++) {
+                    var stack = drops[dropIndex];
+                    var count = 0;
+                    for (var itemIndex = 0; itemIndex < stack.count; itemIndex++) {
+                        if (this.source instanceof PrimedTnt || random(1) < 1 / this.power) {
+                            count++;
+                        }
+                    }
+                    if (count) {
+                        dropItem(stack.id, count, (position.x + 0.375) * tileSize, (position.y + 0.35) * tileSize,
+                            random(-0.04, 0.04) * tileSize, -0.14 * tileSize);
+                    }
                 }
             }
         }
