@@ -15956,7 +15956,9 @@ var game = (function() {
         } else {
             sideTexture = textures[horizontalLog ? type.topTexture : type.sideTexture || type.texture];
             if (!worldMeshAt(id, x, y)) {
-                var frontTexture = horizontalLog ? horizontalLogTexture(type.texture) : textures[type.texture];
+                var furnace = id === furnaceBlockId ? furnaceData(x, y) : null;
+                var frontName = furnace && furnace.burn > 0 ? "furnace_front_on" : type.texture;
+                var frontTexture = horizontalLog ? horizontalLogTexture(type.texture) : textures[frontName];
                 if (frontTexture) {
                     var drawFront = fading ? this.addClearFace : this.drawQuad;
                     if (fading && tree) {
@@ -15967,7 +15969,7 @@ var game = (function() {
                     drawFront.call(this, fading ? fadedTreeTexture(frontTexture, opacity) : frontTexture,
                         [[bx,by,0],[right,by,0],[right,bottom,0],[bx,bottom,0]], faceLightShade(lightStyleAt(x, y), 255));
                 } else {
-                    requestTexture(type.texture);
+                    requestTexture(frontName);
                 }
             }
         }
