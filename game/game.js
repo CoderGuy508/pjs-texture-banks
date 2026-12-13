@@ -16801,6 +16801,8 @@ var game = (function() {
         var w = this.frame.width;
         var h = this.frame.height;
         var focal = 4096;
+        var near = focal - 4 * tileSize;
+        var far = focal + 4 * tileSize;
         var g = this.surface;
         var gl = this.gl;
         this.zoom = 1;
@@ -16814,8 +16816,8 @@ var game = (function() {
         this.captureCrack = false;
         g.beginDraw();
         g.camera(w / 2, h / 2, focal, w / 2, h / 2, 0, 0, 1, 0);
-        g.frustum(-w / (2 * focal), w / (2 * focal), -h / (2 * focal), h / (2 * focal),
-            1, focal + 10 * tileSize);
+        g.frustum(-w * near / (2 * focal), w * near / (2 * focal),
+            -h * near / (2 * focal), h * near / (2 * focal), near, far);
         g.noStroke();
         g.noTint();
         g.textureMode(NORMAL);
