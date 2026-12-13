@@ -214,6 +214,7 @@
         updateCowAssets();
         updatePigAssets();
         updateSheepAssets();
+        updateCreeperAssets();
         if (!startupComplete) {
             if (!hasBankLoader()) {
                 renderLoading(0, "Texture loader unavailable.");

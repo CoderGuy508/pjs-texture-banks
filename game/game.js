@@ -1465,6 +1465,11 @@ var game = (function() {
                 [3 / 16, 11 / 16, 13 / 16, 12 / 16], [2 / 16, 12 / 16, 14 / 16, 1]]};
         itemTypes[anvilName] = {name: anvilLabels[anvilIndex], texture: anvilName + "_top", maxStack: 64, block: anvilId};
     }
+    var tntBlockId = nextBlockId++;
+    blockTypes[tntBlockId] = {name: "tnt", texture: "tnt_side", topTexture: "tnt_top",
+        bottomTexture: "tnt_bottom", solid: true, tnt: true, hardness: 0, handHarvest: true, drop: "tnt", blastResistance: 0};
+    itemTypes.tnt = {name: "TNT", texture: "tnt_side", maxStack: 64, block: tntBlockId};
+    itemTypes.gunpowder = {name: "Gunpowder", texture: "gunpowder", maxStack: 64};
     var enchantmentTypes = {
         protection: {name: "Protection", max: 4, anvilCost: 1, offer: {weight: 10, base: 1, step: 11, span: 11}},
         feather_falling: {name: "Feather Falling", max: 4, anvilCost: 2, offer: {weight: 5, base: 5, step: 6, span: 6}},
@@ -2886,6 +2891,8 @@ var game = (function() {
                 for (var i = 0; i < shapes.length; i++) {
                     var shape = shapes[i];
                     boxes.push({
+                        blockX: x,
+                        blockY: y,
                         left: (x + shape[0]) * tileSize,
                         top: (y + shape[1]) * tileSize,
                         right: (x + shape[2]) * tileSize,
@@ -3352,6 +3359,9 @@ var game = (function() {
             return 0;
         }
         var name = type.name;
+        if (type.tnt) {
+            return 15;
+        }
         if (name.indexOf("crimson_") === 0 || name.indexOf("warped_") === 0) {
             return 0;
         }
@@ -3435,6 +3445,10 @@ var game = (function() {
                     var by = y + (direction === 2 ? -1 : direction === 3 ? 1 : 0);
                     var chance = fireFuel(blockAt(bx, by));
                     if (chance && random(300) < chance) {
+                        if (blockTypes[blockAt(bx, by)].tnt) {
+                            primeTnt(bx, by, 80, null);
+                            continue;
+                        }
                         breakBlock(bx, by);
                         if (random(1) < 0.5) {
                             placeFire(bx, by);
@@ -4686,6 +4700,7 @@ var game = (function() {
         return ready === 26 && itemBank.status === "ready" && chestBank.status === "ready" &&
             glintBank.status === "ready" && goldenAppleBank.status === "ready" &&
             cowAssets.status === "ready" && pigAssets.status === "ready" && sheepAssets.status === "ready" &&
+            creeperAssets.status === "ready" &&
             !!tooltipFont.glyphs && shieldAssets.ready && hudAssets.ready && skinAssets.ready &&
             weatherAssets.status === "ready" && skyAssets.status === "ready";
     };
@@ -6435,7 +6450,7 @@ var game = (function() {
         for (i = 0; i < boxes.length; i++) {
             var fraction = projectileBoxFraction(x, y, dx, dy, boxes[i]);
             if (fraction !== null && (!hit || fraction < hit.fraction)) {
-                hit = {fraction: fraction, block: true};
+                hit = {fraction: fraction, block: true, blockX: boxes[i].blockX, blockY: boxes[i].blockY};
             }
         }
         for (i = 0; i < entities.length; i++) {
@@ -6589,6 +6604,9 @@ var game = (function() {
                     igniteEntity(hit.entity, 100);
                 }
             }
+            this.remove = true;
+        } else if (this.flame && hit.blockX !== undefined &&
+                blockTypes[blockAt(hit.blockX, hit.blockY)].tnt && primeTnt(hit.blockX, hit.blockY, 80, this.owner)) {
             this.remove = true;
         } else {
             this.inGround = true;
@@ -9528,22 +9546,22 @@ var game = (function() {
             return;
         }
         var center = this.x + this.w / 2;
-        var eyeY = this.y + this.h - 1.74 * tileSize;
+        var eyeY = this.y + this.h - this.eyeHeight * tileSize;
         var headX = floor(center / tileSize);
         var headY = floor(eyeY / tileSize);
         var current = entityWaterCurrent(this, false);
         var wet = current !== null;
         var swimming = wet && current.depth >= 0.35;
-        if (simulationTicks % 5 === 0) {
+        if (!this.creeper && simulationTicks % 5 === 0) {
             this.pickUpEquipment();
         }
         var localRain = weather.intensity > 0 && precipitationAt(headX, headY) === "rain";
-        if (!wet && !localRain && lighting.sky && lightInColumn(lighting.sky, headX, headY) >= 15 &&
+        if (!this.creeper && !wet && !localRain && lighting.sky && lightInColumn(lighting.sky, headX, headY) >= 15 &&
                 max(0, daylightFactor(worldClock.ticks) - 0.4) * 2 > random(30)) {
             igniteEntity(this, 160);
         }
 
-        var canTarget = targetMob.health > 0 && distance <= zombieFollowRange;
+        var canTarget = targetMob.health > 0 && distance <= (this.creeper ? 16 : zombieFollowRange);
         var seesPlayer = canTarget && !mobSightBlocked(center, eyeY, targetMob.x + targetMob.w / 2,
             targetMob.y + targetMob.h - (targetMob.sneaking ? 1.27 : 1.62) * tileSize);
         if (!canTarget) {
@@ -9557,7 +9575,7 @@ var game = (function() {
             this.targetTicks--;
         }
 
-        var chasing = this.targetTicks > 0;
+        var chasing = this.targetTicks > 0 && !(this.creeper && this.fuseProgress > 0);
         var moveAcceleration = this.onGround ? 0.0522 : 0.01035;
         var feetY = (this.y + this.h) / tileSize;
         if (chasing) {
@@ -9597,7 +9615,7 @@ var game = (function() {
                 }
             }
             var reach = 0.8 * tileSize;
-            if (this.attackDelay === 0 && seesPlayer && this.x - reach < targetMob.x + targetMob.w &&
+            if (!this.creeper && this.attackDelay === 0 && seesPlayer && this.x - reach < targetMob.x + targetMob.w &&
                     this.x + this.w + reach > targetMob.x && this.y < targetMob.y + targetMob.h &&
                     this.y + this.h > targetMob.y) {
                 var hit = this.meleeHit(targetMob, 2 + itemAttackDamage(this.heldItem), "mob");
@@ -9608,7 +9626,7 @@ var game = (function() {
                 this.attackSwing = 10;
                 this.previousAttackSwing = 10;
             }
-        } else {
+        } else if (!this.creeper || this.fuseProgress === 0) {
             this.path.length = 0;
             this.idleTicks = (this.idleTicks || 0) - 1;
             if (this.idleTicks <= 0) {
@@ -9680,6 +9698,59 @@ var game = (function() {
             this.vx *= this.onGround ? 0.546 : 0.91;
             this.vy = (this.vy + 0.08 * tileSize) * 0.98;
         }
+    };
+
+    var Creeper = function(x, y) {
+        Zombie.call(this, x, y);
+        this.zombie = false;
+        this.creeper = true;
+        this.hostile = true;
+        this.innateArmor = 0;
+        this.h = 1.7 * tileSize;
+        this.previousH = this.h;
+        this.eyeHeight = 1.53;
+        this.effectImmunities.poison = false;
+        this.fuseProgress = 0;
+        this.ignited = false;
+        this.powered = false;
+    };
+    Creeper.prototype = Object.create(Zombie.prototype);
+    Creeper.prototype.constructor = Creeper;
+    Creeper.prototype.dropDeathLoot = function() {
+        var count = floor(random(3));
+        if (count) {
+            dropItem("gunpowder", count, this.x, this.y + this.h * 0.5, 0, -0.12 * tileSize);
+        }
+        dropExperience(this.x + this.w / 2, this.y + this.h / 2, 5);
+    };
+    Creeper.prototype.updateFall = function(oldY, wasGrounded, wet) {
+        var distance = this.fallDistance + max(0, this.y - oldY) / tileSize;
+        LivingEntity.prototype.updateFall.call(this, oldY, wasGrounded, wet);
+        if (!wet && this.onGround && !wasGrounded && distance > 3 && this.health > 0) {
+            this.fuseProgress = min(25, this.fuseProgress + floor(distance * 1.5));
+        }
+    };
+    Creeper.prototype.update = function() {
+        if (this.health <= 0) {
+            Zombie.prototype.update.call(this);
+            return;
+        }
+        var dx = player.x + player.w / 2 - (this.x + this.w / 2);
+        var dy = player.y + player.h / 2 - (this.y + this.h / 2);
+        var distance = sqrt(dx * dx + dy * dy) / tileSize;
+        var visible = player.health > 0 && !mobSightBlocked(this.x + this.w / 2,
+            this.y + this.h - this.eyeHeight * tileSize, player.x + player.w / 2, player.y + player.h * 0.5);
+        var swelling = this.ignited || visible && (this.fuseProgress > 0 ? distance <= 7 : distance < 3);
+        this.fuseProgress = constrain(this.fuseProgress + (swelling ? 1 : -1), 0, 30);
+        if (this.fuseProgress >= 30) {
+            this.remove = true;
+            new Explosion(this.x + this.w / 2, this.y + this.h / 2, this.powered ? 6 : 3, this).explode();
+            return;
+        }
+        if (this.fuseProgress > 0) {
+            this.vx = 0;
+        }
+        Zombie.prototype.update.call(this);
     };
 
     var Skeleton = function(x, y) {
@@ -9931,7 +10002,7 @@ var game = (function() {
         }
         var count = 0;
         for (var i = 0; i < entities.length; i++) {
-            if ((entities[i].zombie || entities[i].skeleton) && !entities[i].remove) {
+            if ((entities[i].zombie || entities[i].skeleton || entities[i].creeper) && !entities[i].remove) {
                 count++;
             }
         }
@@ -9952,8 +10023,10 @@ var game = (function() {
             if (blockLightAt(x, lightY, false) > 0 || lightInColumn(lighting.sky, x, lightY) - worldClock.skyDarkness > 4) {
                 continue;
             }
-            var zombie = random(1) < 0.35 ? new Skeleton((x + 0.2) * tileSize, (y - 1.95) * tileSize) :
-                new Zombie((x + 0.2) * tileSize, (y - 1.95) * tileSize);
+            var choice = random(1);
+            var zombie = choice < 0.3 ? new Skeleton((x + 0.2) * tileSize, (y - 1.95) * tileSize) :
+                choice < 0.6 ? new Creeper((x + 0.2) * tileSize, (y - 1.7) * tileSize) :
+                    new Zombie((x + 0.2) * tileSize, (y - 1.95) * tileSize);
             var occupied = false;
             for (var entityIndex = 0; entityIndex < entities.length; entityIndex++) {
                 var other = entities[entityIndex];
@@ -10063,6 +10136,75 @@ var game = (function() {
                 [variant, name + "Bottom", u + d + w, v, w, d]);
         }
         assets.totalFaces = assets.queue.length;
+    };
+    var creeperAssets = {status: "idle", definitions: null, queue: [], images: {}, hurtImages: {}, readyVariants: {}};
+    var updateCreeperAssets = function() {
+        if (creeperAssets.status === "idle" && textureDefinitions.creeper_skin) {
+            creeperAssets.definitions = {creeper: textureDefinitions.creeper_skin};
+            queueAnimalFaces(creeperAssets, "creeper", [
+                ["head", 0, 0, 8, 8, 8], ["body", 16, 16, 8, 12, 4], ["leg", 0, 16, 4, 6, 4]
+            ]);
+            creeperAssets.status = "building";
+        }
+        buildAnimalFaces(creeperAssets);
+    };
+    var creeperFlashImages = {};
+    var creeperFlashFaces = function(faces) {
+        var names = Object.keys(faces);
+        for (var i = 0; i < names.length; i++) {
+            var name = names[i];
+            if (!creeperFlashImages[name]) {
+                var source = faces[name];
+                var graphic = createGraphics(source.width, source.height, P2D);
+                graphic.background(0, 0, 0, 0);
+                graphic.image(source, 0, 0);
+                var context = graphic.externals.context;
+                context.globalCompositeOperation = "source-in";
+                context.fillStyle = "rgba(255,255,255,0.65)";
+                context.fillRect(0, 0, source.width, source.height);
+                context.globalCompositeOperation = "source-over";
+                creeperFlashImages[name] = graphic.get();
+            }
+        }
+        return creeperFlashImages;
+    };
+    Creeper.prototype.render = function(x, y, renderHeight, alpha) {
+        if (creeperAssets.status !== "ready" || !worldRenderer.actor) {
+            return;
+        }
+        var yaw = this.previousRenderYaw + (this.renderYaw - this.previousRenderYaw) * alpha;
+        var headYaw = this.previousHeadYaw + (this.headYaw - this.previousHeadYaw) * alpha;
+        var phase = this.previousWalkPhase + (this.walkPhase - this.previousWalkPhase) * alpha;
+        var amount = this.previousWalkAmount + (this.walkAmount - this.previousWalkAmount) * alpha;
+        var body = playerAxes(yaw, 0, 0);
+        var head = playerAxes(headYaw, -this.headPitch, 0);
+        var stride = sin(phase) * amount * 30;
+        var parts = [
+            {base: "body", center: [0, -12, 0], axes: body, w: 8, h: 12, d: 4, zoom: 1, singleLayer: true},
+            {base: "head", center: [0, -22, 0], axes: head, w: 8, h: 8, d: 8, zoom: 1, singleLayer: true}
+        ];
+        for (var side = -1; side <= 1; side += 2) {
+            for (var depth = -1; depth <= 1; depth += 2) {
+                var legAxes = playerAxes(yaw, side * depth * stride, 0);
+                var pivot = playerPoint([0, -6, 0], body, side * 2, 0, depth * 3);
+                parts.push({base: "leg", center: playerPoint(pivot, legAxes, 0, 3, 0), axes: legAxes,
+                    w: 4, h: 6, d: 4, zoom: 1, singleLayer: true});
+            }
+        }
+        parts.sort(function(first, second) {
+            return first.center[2] - second.center[2];
+        });
+        var faces = simulationTicks < this.hurtFlashUntilTick ? creeperAssets.hurtImages.creeper : creeperAssets.images.creeper;
+        if (this.fuseProgress > 0 && floor(this.fuseProgress / 5) % 2 === 0) {
+            faces = creeperFlashFaces(creeperAssets.images.creeper);
+        }
+        var actorScale = worldRenderer.actor.unit;
+        var swell = this.fuseProgress / 30;
+        worldRenderer.actor.unit *= 1 + swell * swell * swell * swell * 0.2;
+        for (var part = 0; part < parts.length; part++) {
+            drawPlayerBox(parts[part], faces, false);
+        }
+        worldRenderer.actor.unit = actorScale;
     };
     var cowAssets = {status: "idle", retryAt: 0, definitions: null, queue: [], images: {}, hurtImages: {}, readyVariants: {}};
     var prepareCowAssetQueue = function() {
@@ -10683,6 +10825,174 @@ var game = (function() {
         }
     };
 
+    var blastResistance = function(id) {
+        var type = blockTypes[id];
+        if (!type || id === 0) {
+            return 0;
+        }
+        if (type.blastResistance !== undefined) {
+            return type.blastResistance;
+        }
+        if (isWater(id) || isLava(id)) {
+            return 100;
+        }
+        if (type.hardness < 0 || type.name === "obsidian") {
+            return 1200;
+        }
+        if (type.name === "stone" || type.name === "cobblestone" || type.name === "deepslate" ||
+                type.name === "cobbled_deepslate" || type.name === "granite" || type.name === "diorite" ||
+                type.name === "andesite") {
+            return 6;
+        }
+        if (type.glass || type.plant || type.leaves || type.torch || type.fire) {
+            return 0.3;
+        }
+        return max(0, type.hardness || 0);
+    };
+
+    var explosionExposure = function(x, y, entity) {
+        var visible = 0;
+        var samples = 0;
+        for (var row = 0; row < 3; row++) {
+            for (var column = 0; column < 3; column++) {
+                var targetX = entity.x + entity.w * (column + 0.5) / 3;
+                var targetY = entity.y + entity.h * (row + 0.5) / 3;
+                if (!mobSightBlocked(x, y, targetX, targetY)) {
+                    visible++;
+                }
+                samples++;
+            }
+        }
+        return visible / samples;
+    };
+
+    var Explosion = function(x, y, power, source) {
+        this.x = x;
+        this.y = y;
+        this.power = power;
+        this.source = source || null;
+    };
+
+    Explosion.prototype.explode = function() {
+        addParticle(new EffectParticle("explosion", this.x, this.y, 0, 0,
+            this.power * tileSize, 6));
+        var affected = {};
+        for (var ray = 0; ray < 128; ray++) {
+            var angle = ray * 360 / 128;
+            var strength = this.power * random(0.7, 1.3);
+            var x = this.x / tileSize;
+            var y = this.y / tileSize;
+            var stepX = cos(angle) * 0.3;
+            var stepY = sin(angle) * 0.3;
+            while (strength > 0) {
+                var blockX = floor(x);
+                var blockY = floor(y);
+                if (!inWorld(blockX, blockY)) {
+                    break;
+                }
+                var id = blockAt(blockX, blockY);
+                if (id !== 0) {
+                    strength -= (blastResistance(id) + 0.3) * 0.3;
+                }
+                if (strength > 0 && id !== 0) {
+                    affected[blockKey(blockX, blockY)] = {x: blockX, y: blockY};
+                }
+                x += stepX;
+                y += stepY;
+                strength -= 0.225;
+            }
+        }
+        var victims = entities.slice();
+        for (var i = 0; i < victims.length; i++) {
+            var entity = victims[i];
+            if (entity === this.source || entity.remove) {
+                continue;
+            }
+            var dx = entity.x + entity.w / 2 - this.x;
+            var dy = entity.y + entity.h / 2 - this.y;
+            var distance = sqrt(dx * dx + dy * dy);
+            var radius = 2 * this.power * tileSize;
+            if (distance > radius) {
+                continue;
+            }
+            var impact = (1 - distance / radius) * explosionExposure(this.x, this.y, entity);
+            if (entity.damage && impact > 0) {
+                var amount = floor((impact * impact + impact) * 7 * this.power + 1);
+                entity.damage(amount, "explosion", this.source || {x: this.x, y: this.y, w: 0, h: 0});
+            }
+            if (distance > 0 && impact > 0) {
+                var resistance = constrain(entity.explosionKnockbackResistance || 0, 0, 1);
+                entity.vx += dx / distance * impact * (1 - resistance) * tileSize;
+                entity.vy += dy / distance * impact * (1 - resistance) * tileSize;
+            }
+        }
+        var keys = Object.keys(affected);
+        for (var blockIndex = 0; blockIndex < keys.length; blockIndex++) {
+            var position = affected[keys[blockIndex]];
+            var blockId = blockAt(position.x, position.y);
+            var block = blockTypes[blockId];
+            if (!block || blockId === 0 || isWater(blockId) || isLava(blockId)) {
+                continue;
+            }
+            if (block.tnt) {
+                primeTnt(position.x, position.y, 10 + floor(random(20)), this.source);
+            } else if (breakBlock(position.x, position.y)) {
+                var drop = block.drop || blockDrops[blockId] || block.name;
+                var survives = this.source instanceof PrimedTnt || random(1) < 1 / this.power;
+                if (drop && itemTypes[drop] && survives) {
+                    dropItem(drop, 1, (position.x + 0.375) * tileSize, (position.y + 0.35) * tileSize,
+                        random(-0.04, 0.04) * tileSize, -0.14 * tileSize);
+                }
+            }
+        }
+    };
+
+    var PrimedTnt = function(x, y, fuse, owner) {
+        FallingBlock.call(this, x, y, tntBlockId, null);
+        this.w = 0.98 * tileSize;
+        this.h = 0.98 * tileSize;
+        this.x += 0.01 * tileSize;
+        this.previousX = this.x;
+        this.previousH = this.h;
+        this.fuse = fuse;
+        this.owner = owner || null;
+        var angle = random(360);
+        this.vx = -sin(angle) * 0.02 * tileSize;
+        this.vy = -0.2 * tileSize;
+        this.blocksPlacement = true;
+    };
+    PrimedTnt.prototype = Object.create(FallingBlock.prototype);
+    PrimedTnt.prototype.constructor = PrimedTnt;
+    PrimedTnt.prototype.update = function() {
+        this.vy += 0.04 * tileSize;
+        var fallingSpeed = this.vy;
+        this.move();
+        this.vx *= 0.98;
+        this.vy *= 0.98;
+        if (this.onGround) {
+            this.vx *= 0.7;
+            this.vy = -0.5 * fallingSpeed;
+        }
+        this.fuse--;
+        if (this.fuse > 0 && this.fuse % 4 === 0) {
+            var smoke = new EffectParticle("steam", this.x + this.w / 2, this.y,
+                0, -0.02 * tileSize, 0.2 * tileSize, 12);
+            smoke.smokeShade = 90;
+            addParticle(smoke);
+        }
+        if (this.fuse <= 0) {
+            this.remove = true;
+            new Explosion(this.x + this.w / 2, this.y + this.h / 2, 4, this).explode();
+        }
+    };
+
+    var primeTnt = function(x, y, fuse, owner) {
+        if (!blockTypes[blockAt(x, y)].tnt || !setBlock(x, y, 0)) {
+            return false;
+        }
+        entities.push(new PrimedTnt(x, y, fuse, owner));
+        return true;
+    };
     var update = function() {
         if (openAnvil && !blockTypes[blockAt(openAnvil.x, openAnvil.y)].anvil) {
             closeInventory();
@@ -11435,8 +11745,43 @@ var game = (function() {
 
     var useFlintAndSteel = function(stack, hand) {
         var hit = targetedBlock();
+        var eyeX = player.x + player.w / 2;
+        var eyeY = player.y + player.h - (player.sneaking ? 1.27 : 1.62) * tileSize;
+        var aimX = inputX() / camera.zoom + camera.x - eyeX;
+        var aimY = inputY() / camera.zoom + camera.y - eyeY;
+        var length = sqrt(aimX * aimX + aimY * aimY);
+        if (length > 0) {
+            var range = min(length, hit ? min(blockReach, hit.distance) : blockReach);
+            aimX = aimX / length * range;
+            aimY = aimY / length * range;
+            var closest = null;
+            var nearest = 1;
+            for (var entityIndex = 0; entityIndex < entities.length; entityIndex++) {
+                var target = entities[entityIndex];
+                if (!target.living || target === player || target.remove || target.health <= 0) {
+                    continue;
+                }
+                var fraction = projectileBoxFraction(eyeX, eyeY, aimX, aimY,
+                    {left: target.x, top: target.y, right: target.x + target.w, bottom: target.y + target.h});
+                if (fraction !== null && fraction < nearest) {
+                    closest = target;
+                    nearest = fraction;
+                }
+            }
+            if (closest && closest.creeper) {
+                closest.ignited = true;
+                wearTool(stack, hand, 1);
+                rightUseHeld = false;
+                return true;
+            }
+        }
         if (!hit || livingBlocksTarget(hit)) {
             return false;
+        }
+        if (blockTypes[blockAt(hit.x, hit.y)].tnt && primeTnt(hit.x, hit.y, 80, player)) {
+            wearTool(stack, hand, 1);
+            rightUseHeld = false;
+            return true;
         }
         var x = hit.x + hit.faceX;
         var y = hit.y + hit.faceY;
@@ -12878,6 +13223,7 @@ var game = (function() {
     };
 
     var recipes = new RecipeBook();
+    recipes.add(new Recipe(["GSG", "SGS", "GSG"], {"G": "gunpowder", "S": "sand"}, "tnt", 1));
     recipes.add(new Recipe(["iron_ingot", "flint"], {}, "flint_and_steel", 1, true));
     recipes.add(new Recipe(["GGG", "GAG", "GGG"], {"G": "gold_ingot", "A": "apple"}, "golden_apple", 1));
     recipes.add(new Recipe(["paper", "paper", "paper", "leather"], {}, "book", 1, true));
@@ -16351,7 +16697,8 @@ var game = (function() {
                 shade = [230 * glyphBrightness, 230 * glyphBrightness, 255 * glyphBrightness];
                 size = particle.size;
             } else if (particle instanceof EffectParticle) {
-                var name = particle.kind === "sweep" ? "particle_sweep_" + min(7, floor((particle.age + alpha) * 8 / particle.lifetime)) :
+                var name = particle.kind === "explosion" ? "particle_explosion_" + min(15, floor((particle.age + alpha) * 16 / particle.lifetime)) :
+                    particle.kind === "sweep" ? "particle_sweep_" + min(7, floor((particle.age + alpha) * 8 / particle.lifetime)) :
                     particle.kind === "gust" ? "particle_gust_" + min(3, floor(particle.age * 4 / particle.lifetime)) :
                     particle.kind === "poof" || particle.kind === "steam" ?
                     "particle_poof_" + max(0, 7 - floor(particle.age * 8 / particle.lifetime)) :
@@ -16654,6 +17001,13 @@ var game = (function() {
                 var blockY = mob.previousY + (mob.y - mob.previousY) * alpha - camera.y;
                 var blockType = blockTypes[mob.id];
                 var blockTexture = textures[blockType.texture];
+                var topTexture = mob instanceof PrimedTnt ? textures.tnt_top : blockTexture;
+                var bottomTexture = mob instanceof PrimedTnt ? textures.tnt_bottom : blockTexture;
+                if (mob instanceof PrimedTnt && floor(mob.fuse / 5) % 2 === 0) {
+                    blockTexture = this.whiteTexture;
+                    topTexture = this.whiteTexture;
+                    bottomTexture = this.whiteTexture;
+                }
                 if (blockType.anvil) {
                     this.drawAnvilModel(mob.id, blockX, blockY,
                         lightStyleAt(floor((mob.x + mob.w / 2) / tileSize), floor((mob.y + mob.h / 2) / tileSize)), view);
@@ -16676,10 +17030,10 @@ var game = (function() {
                             [blockX,blockBottom,0],[blockX,blockBottom,tileSize]], faceLightShade(blockLight, 209));
                     }
                     if (blockY > view.y) {
-                        this.drawQuad(blockTexture, [[blockX,blockY,tileSize],[blockRight,blockY,tileSize],
+                        this.drawQuad(topTexture || blockTexture, [[blockX,blockY,tileSize],[blockRight,blockY,tileSize],
                             [blockRight,blockY,0],[blockX,blockY,0]], faceLightShade(blockLight, 230));
                     } else if (blockBottom < view.y) {
-                        this.drawQuad(blockTexture, [[blockX,blockBottom,0],[blockRight,blockBottom,0],
+                        this.drawQuad(bottomTexture || blockTexture, [[blockX,blockBottom,0],[blockRight,blockBottom,0],
                             [blockRight,blockBottom,tileSize],[blockX,blockBottom,tileSize]], faceLightShade(blockLight, 130));
                     }
                 }
@@ -17490,6 +17844,7 @@ var game = (function() {
         updateCowAssets();
         updatePigAssets();
         updateSheepAssets();
+        updateCreeperAssets();
         if (!startupComplete) {
             if (!hasBankLoader()) {
                 renderLoading(0, "Texture loader unavailable.");

@@ -844,22 +844,22 @@
             return;
         }
         var center = this.x + this.w / 2;
-        var eyeY = this.y + this.h - 1.74 * tileSize;
+        var eyeY = this.y + this.h - this.eyeHeight * tileSize;
         var headX = floor(center / tileSize);
         var headY = floor(eyeY / tileSize);
         var current = entityWaterCurrent(this, false);
         var wet = current !== null;
         var swimming = wet && current.depth >= 0.35;
-        if (simulationTicks % 5 === 0) {
+        if (!this.creeper && simulationTicks % 5 === 0) {
             this.pickUpEquipment();
         }
         var localRain = weather.intensity > 0 && precipitationAt(headX, headY) === "rain";
-        if (!wet && !localRain && lighting.sky && lightInColumn(lighting.sky, headX, headY) >= 15 &&
+        if (!this.creeper && !wet && !localRain && lighting.sky && lightInColumn(lighting.sky, headX, headY) >= 15 &&
                 max(0, daylightFactor(worldClock.ticks) - 0.4) * 2 > random(30)) {
             igniteEntity(this, 160);
         }
 
-        var canTarget = targetMob.health > 0 && distance <= zombieFollowRange;
+        var canTarget = targetMob.health > 0 && distance <= (this.creeper ? 16 : zombieFollowRange);
         var seesPlayer = canTarget && !mobSightBlocked(center, eyeY, targetMob.x + targetMob.w / 2,
             targetMob.y + targetMob.h - (targetMob.sneaking ? 1.27 : 1.62) * tileSize);
         if (!canTarget) {
@@ -873,7 +873,7 @@
             this.targetTicks--;
         }
 
-        var chasing = this.targetTicks > 0;
+        var chasing = this.targetTicks > 0 && !(this.creeper && this.fuseProgress > 0);
         var moveAcceleration = this.onGround ? 0.0522 : 0.01035;
         var feetY = (this.y + this.h) / tileSize;
         if (chasing) {
@@ -913,7 +913,7 @@
                 }
             }
             var reach = 0.8 * tileSize;
-            if (this.attackDelay === 0 && seesPlayer && this.x - reach < targetMob.x + targetMob.w &&
+            if (!this.creeper && this.attackDelay === 0 && seesPlayer && this.x - reach < targetMob.x + targetMob.w &&
                     this.x + this.w + reach > targetMob.x && this.y < targetMob.y + targetMob.h &&
                     this.y + this.h > targetMob.y) {
                 var hit = this.meleeHit(targetMob, 2 + itemAttackDamage(this.heldItem), "mob");
@@ -924,7 +924,7 @@
                 this.attackSwing = 10;
                 this.previousAttackSwing = 10;
             }
-        } else {
+        } else if (!this.creeper || this.fuseProgress === 0) {
             this.path.length = 0;
             this.idleTicks = (this.idleTicks || 0) - 1;
             if (this.idleTicks <= 0) {
@@ -996,6 +996,59 @@
             this.vx *= this.onGround ? 0.546 : 0.91;
             this.vy = (this.vy + 0.08 * tileSize) * 0.98;
         }
+    };
+
+    var Creeper = function(x, y) {
+        Zombie.call(this, x, y);
+        this.zombie = false;
+        this.creeper = true;
+        this.hostile = true;
+        this.innateArmor = 0;
+        this.h = 1.7 * tileSize;
+        this.previousH = this.h;
+        this.eyeHeight = 1.53;
+        this.effectImmunities.poison = false;
+        this.fuseProgress = 0;
+        this.ignited = false;
+        this.powered = false;
+    };
+    Creeper.prototype = Object.create(Zombie.prototype);
+    Creeper.prototype.constructor = Creeper;
+    Creeper.prototype.dropDeathLoot = function() {
+        var count = floor(random(3));
+        if (count) {
+            dropItem("gunpowder", count, this.x, this.y + this.h * 0.5, 0, -0.12 * tileSize);
+        }
+        dropExperience(this.x + this.w / 2, this.y + this.h / 2, 5);
+    };
+    Creeper.prototype.updateFall = function(oldY, wasGrounded, wet) {
+        var distance = this.fallDistance + max(0, this.y - oldY) / tileSize;
+        LivingEntity.prototype.updateFall.call(this, oldY, wasGrounded, wet);
+        if (!wet && this.onGround && !wasGrounded && distance > 3 && this.health > 0) {
+            this.fuseProgress = min(25, this.fuseProgress + floor(distance * 1.5));
+        }
+    };
+    Creeper.prototype.update = function() {
+        if (this.health <= 0) {
+            Zombie.prototype.update.call(this);
+            return;
+        }
+        var dx = player.x + player.w / 2 - (this.x + this.w / 2);
+        var dy = player.y + player.h / 2 - (this.y + this.h / 2);
+        var distance = sqrt(dx * dx + dy * dy) / tileSize;
+        var visible = player.health > 0 && !mobSightBlocked(this.x + this.w / 2,
+            this.y + this.h - this.eyeHeight * tileSize, player.x + player.w / 2, player.y + player.h * 0.5);
+        var swelling = this.ignited || visible && (this.fuseProgress > 0 ? distance <= 7 : distance < 3);
+        this.fuseProgress = constrain(this.fuseProgress + (swelling ? 1 : -1), 0, 30);
+        if (this.fuseProgress >= 30) {
+            this.remove = true;
+            new Explosion(this.x + this.w / 2, this.y + this.h / 2, this.powered ? 6 : 3, this).explode();
+            return;
+        }
+        if (this.fuseProgress > 0) {
+            this.vx = 0;
+        }
+        Zombie.prototype.update.call(this);
     };
 
     var Skeleton = function(x, y) {
@@ -1247,7 +1300,7 @@
         }
         var count = 0;
         for (var i = 0; i < entities.length; i++) {
-            if ((entities[i].zombie || entities[i].skeleton) && !entities[i].remove) {
+            if ((entities[i].zombie || entities[i].skeleton || entities[i].creeper) && !entities[i].remove) {
                 count++;
             }
         }
@@ -1268,8 +1321,10 @@
             if (blockLightAt(x, lightY, false) > 0 || lightInColumn(lighting.sky, x, lightY) - worldClock.skyDarkness > 4) {
                 continue;
             }
-            var zombie = random(1) < 0.35 ? new Skeleton((x + 0.2) * tileSize, (y - 1.95) * tileSize) :
-                new Zombie((x + 0.2) * tileSize, (y - 1.95) * tileSize);
+            var choice = random(1);
+            var zombie = choice < 0.3 ? new Skeleton((x + 0.2) * tileSize, (y - 1.95) * tileSize) :
+                choice < 0.6 ? new Creeper((x + 0.2) * tileSize, (y - 1.7) * tileSize) :
+                    new Zombie((x + 0.2) * tileSize, (y - 1.95) * tileSize);
             var occupied = false;
             for (var entityIndex = 0; entityIndex < entities.length; entityIndex++) {
                 var other = entities[entityIndex];
@@ -1379,6 +1434,75 @@
                 [variant, name + "Bottom", u + d + w, v, w, d]);
         }
         assets.totalFaces = assets.queue.length;
+    };
+    var creeperAssets = {status: "idle", definitions: null, queue: [], images: {}, hurtImages: {}, readyVariants: {}};
+    var updateCreeperAssets = function() {
+        if (creeperAssets.status === "idle" && textureDefinitions.creeper_skin) {
+            creeperAssets.definitions = {creeper: textureDefinitions.creeper_skin};
+            queueAnimalFaces(creeperAssets, "creeper", [
+                ["head", 0, 0, 8, 8, 8], ["body", 16, 16, 8, 12, 4], ["leg", 0, 16, 4, 6, 4]
+            ]);
+            creeperAssets.status = "building";
+        }
+        buildAnimalFaces(creeperAssets);
+    };
+    var creeperFlashImages = {};
+    var creeperFlashFaces = function(faces) {
+        var names = Object.keys(faces);
+        for (var i = 0; i < names.length; i++) {
+            var name = names[i];
+            if (!creeperFlashImages[name]) {
+                var source = faces[name];
+                var graphic = createGraphics(source.width, source.height, P2D);
+                graphic.background(0, 0, 0, 0);
+                graphic.image(source, 0, 0);
+                var context = graphic.externals.context;
+                context.globalCompositeOperation = "source-in";
+                context.fillStyle = "rgba(255,255,255,0.65)";
+                context.fillRect(0, 0, source.width, source.height);
+                context.globalCompositeOperation = "source-over";
+                creeperFlashImages[name] = graphic.get();
+            }
+        }
+        return creeperFlashImages;
+    };
+    Creeper.prototype.render = function(x, y, renderHeight, alpha) {
+        if (creeperAssets.status !== "ready" || !worldRenderer.actor) {
+            return;
+        }
+        var yaw = this.previousRenderYaw + (this.renderYaw - this.previousRenderYaw) * alpha;
+        var headYaw = this.previousHeadYaw + (this.headYaw - this.previousHeadYaw) * alpha;
+        var phase = this.previousWalkPhase + (this.walkPhase - this.previousWalkPhase) * alpha;
+        var amount = this.previousWalkAmount + (this.walkAmount - this.previousWalkAmount) * alpha;
+        var body = playerAxes(yaw, 0, 0);
+        var head = playerAxes(headYaw, -this.headPitch, 0);
+        var stride = sin(phase) * amount * 30;
+        var parts = [
+            {base: "body", center: [0, -12, 0], axes: body, w: 8, h: 12, d: 4, zoom: 1, singleLayer: true},
+            {base: "head", center: [0, -22, 0], axes: head, w: 8, h: 8, d: 8, zoom: 1, singleLayer: true}
+        ];
+        for (var side = -1; side <= 1; side += 2) {
+            for (var depth = -1; depth <= 1; depth += 2) {
+                var legAxes = playerAxes(yaw, side * depth * stride, 0);
+                var pivot = playerPoint([0, -6, 0], body, side * 2, 0, depth * 3);
+                parts.push({base: "leg", center: playerPoint(pivot, legAxes, 0, 3, 0), axes: legAxes,
+                    w: 4, h: 6, d: 4, zoom: 1, singleLayer: true});
+            }
+        }
+        parts.sort(function(first, second) {
+            return first.center[2] - second.center[2];
+        });
+        var faces = simulationTicks < this.hurtFlashUntilTick ? creeperAssets.hurtImages.creeper : creeperAssets.images.creeper;
+        if (this.fuseProgress > 0 && floor(this.fuseProgress / 5) % 2 === 0) {
+            faces = creeperFlashFaces(creeperAssets.images.creeper);
+        }
+        var actorScale = worldRenderer.actor.unit;
+        var swell = this.fuseProgress / 30;
+        worldRenderer.actor.unit *= 1 + swell * swell * swell * swell * 0.2;
+        for (var part = 0; part < parts.length; part++) {
+            drawPlayerBox(parts[part], faces, false);
+        }
+        worldRenderer.actor.unit = actorScale;
     };
     var cowAssets = {status: "idle", retryAt: 0, definitions: null, queue: [], images: {}, hurtImages: {}, readyVariants: {}};
     var prepareCowAssetQueue = function() {

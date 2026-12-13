@@ -750,8 +750,43 @@
 
     var useFlintAndSteel = function(stack, hand) {
         var hit = targetedBlock();
+        var eyeX = player.x + player.w / 2;
+        var eyeY = player.y + player.h - (player.sneaking ? 1.27 : 1.62) * tileSize;
+        var aimX = inputX() / camera.zoom + camera.x - eyeX;
+        var aimY = inputY() / camera.zoom + camera.y - eyeY;
+        var length = sqrt(aimX * aimX + aimY * aimY);
+        if (length > 0) {
+            var range = min(length, hit ? min(blockReach, hit.distance) : blockReach);
+            aimX = aimX / length * range;
+            aimY = aimY / length * range;
+            var closest = null;
+            var nearest = 1;
+            for (var entityIndex = 0; entityIndex < entities.length; entityIndex++) {
+                var target = entities[entityIndex];
+                if (!target.living || target === player || target.remove || target.health <= 0) {
+                    continue;
+                }
+                var fraction = projectileBoxFraction(eyeX, eyeY, aimX, aimY,
+                    {left: target.x, top: target.y, right: target.x + target.w, bottom: target.y + target.h});
+                if (fraction !== null && fraction < nearest) {
+                    closest = target;
+                    nearest = fraction;
+                }
+            }
+            if (closest && closest.creeper) {
+                closest.ignited = true;
+                wearTool(stack, hand, 1);
+                rightUseHeld = false;
+                return true;
+            }
+        }
         if (!hit || livingBlocksTarget(hit)) {
             return false;
+        }
+        if (blockTypes[blockAt(hit.x, hit.y)].tnt && primeTnt(hit.x, hit.y, 80, player)) {
+            wearTool(stack, hand, 1);
+            rightUseHeld = false;
+            return true;
         }
         var x = hit.x + hit.faceX;
         var y = hit.y + hit.faceY;

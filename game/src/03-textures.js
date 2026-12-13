@@ -451,6 +451,7 @@
         return ready === 26 && itemBank.status === "ready" && chestBank.status === "ready" &&
             glintBank.status === "ready" && goldenAppleBank.status === "ready" &&
             cowAssets.status === "ready" && pigAssets.status === "ready" && sheepAssets.status === "ready" &&
+            creeperAssets.status === "ready" &&
             !!tooltipFont.glyphs && shieldAssets.ready && hudAssets.ready && skinAssets.ready &&
             weatherAssets.status === "ready" && skyAssets.status === "ready";
     };

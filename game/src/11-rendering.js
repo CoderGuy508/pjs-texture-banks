@@ -1214,7 +1214,8 @@
                 shade = [230 * glyphBrightness, 230 * glyphBrightness, 255 * glyphBrightness];
                 size = particle.size;
             } else if (particle instanceof EffectParticle) {
-                var name = particle.kind === "sweep" ? "particle_sweep_" + min(7, floor((particle.age + alpha) * 8 / particle.lifetime)) :
+                var name = particle.kind === "explosion" ? "particle_explosion_" + min(15, floor((particle.age + alpha) * 16 / particle.lifetime)) :
+                    particle.kind === "sweep" ? "particle_sweep_" + min(7, floor((particle.age + alpha) * 8 / particle.lifetime)) :
                     particle.kind === "gust" ? "particle_gust_" + min(3, floor(particle.age * 4 / particle.lifetime)) :
                     particle.kind === "poof" || particle.kind === "steam" ?
                     "particle_poof_" + max(0, 7 - floor(particle.age * 8 / particle.lifetime)) :
@@ -1517,6 +1518,13 @@
                 var blockY = mob.previousY + (mob.y - mob.previousY) * alpha - camera.y;
                 var blockType = blockTypes[mob.id];
                 var blockTexture = textures[blockType.texture];
+                var topTexture = mob instanceof PrimedTnt ? textures.tnt_top : blockTexture;
+                var bottomTexture = mob instanceof PrimedTnt ? textures.tnt_bottom : blockTexture;
+                if (mob instanceof PrimedTnt && floor(mob.fuse / 5) % 2 === 0) {
+                    blockTexture = this.whiteTexture;
+                    topTexture = this.whiteTexture;
+                    bottomTexture = this.whiteTexture;
+                }
                 if (blockType.anvil) {
                     this.drawAnvilModel(mob.id, blockX, blockY,
                         lightStyleAt(floor((mob.x + mob.w / 2) / tileSize), floor((mob.y + mob.h / 2) / tileSize)), view);
@@ -1539,10 +1547,10 @@
                             [blockX,blockBottom,0],[blockX,blockBottom,tileSize]], faceLightShade(blockLight, 209));
                     }
                     if (blockY > view.y) {
-                        this.drawQuad(blockTexture, [[blockX,blockY,tileSize],[blockRight,blockY,tileSize],
+                        this.drawQuad(topTexture || blockTexture, [[blockX,blockY,tileSize],[blockRight,blockY,tileSize],
                             [blockRight,blockY,0],[blockX,blockY,0]], faceLightShade(blockLight, 230));
                     } else if (blockBottom < view.y) {
-                        this.drawQuad(blockTexture, [[blockX,blockBottom,0],[blockRight,blockBottom,0],
+                        this.drawQuad(bottomTexture || blockTexture, [[blockX,blockBottom,0],[blockRight,blockBottom,0],
                             [blockRight,blockBottom,tileSize],[blockX,blockBottom,tileSize]], faceLightShade(blockLight, 130));
                     }
                 }

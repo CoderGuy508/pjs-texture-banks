@@ -111,6 +111,7 @@
     };
 
     var recipes = new RecipeBook();
+    recipes.add(new Recipe(["GSG", "SGS", "GSG"], {"G": "gunpowder", "S": "sand"}, "tnt", 1));
     recipes.add(new Recipe(["iron_ingot", "flint"], {}, "flint_and_steel", 1, true));
     recipes.add(new Recipe(["GGG", "GAG", "GGG"], {"G": "gold_ingot", "A": "apple"}, "golden_apple", 1));
     recipes.add(new Recipe(["paper", "paper", "paper", "leather"], {}, "book", 1, true));

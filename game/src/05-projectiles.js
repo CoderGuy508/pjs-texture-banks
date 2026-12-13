@@ -20,7 +20,7 @@
         for (i = 0; i < boxes.length; i++) {
             var fraction = projectileBoxFraction(x, y, dx, dy, boxes[i]);
             if (fraction !== null && (!hit || fraction < hit.fraction)) {
-                hit = {fraction: fraction, block: true};
+                hit = {fraction: fraction, block: true, blockX: boxes[i].blockX, blockY: boxes[i].blockY};
             }
         }
         for (i = 0; i < entities.length; i++) {
@@ -174,6 +174,9 @@
                     igniteEntity(hit.entity, 100);
                 }
             }
+            this.remove = true;
+        } else if (this.flame && hit.blockX !== undefined &&
+                blockTypes[blockAt(hit.blockX, hit.blockY)].tnt && primeTnt(hit.blockX, hit.blockY, 80, this.owner)) {
             this.remove = true;
         } else {
             this.inGround = true;

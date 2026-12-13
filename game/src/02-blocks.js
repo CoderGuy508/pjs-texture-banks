@@ -866,6 +866,11 @@
                 [3 / 16, 11 / 16, 13 / 16, 12 / 16], [2 / 16, 12 / 16, 14 / 16, 1]]};
         itemTypes[anvilName] = {name: anvilLabels[anvilIndex], texture: anvilName + "_top", maxStack: 64, block: anvilId};
     }
+    var tntBlockId = nextBlockId++;
+    blockTypes[tntBlockId] = {name: "tnt", texture: "tnt_side", topTexture: "tnt_top",
+        bottomTexture: "tnt_bottom", solid: true, tnt: true, hardness: 0, handHarvest: true, drop: "tnt", blastResistance: 0};
+    itemTypes.tnt = {name: "TNT", texture: "tnt_side", maxStack: 64, block: tntBlockId};
+    itemTypes.gunpowder = {name: "Gunpowder", texture: "gunpowder", maxStack: 64};
     var enchantmentTypes = {
         protection: {name: "Protection", max: 4, anvilCost: 1, offer: {weight: 10, base: 1, step: 11, span: 11}},
         feather_falling: {name: "Feather Falling", max: 4, anvilCost: 2, offer: {weight: 5, base: 5, step: 6, span: 6}},
@@ -2287,6 +2292,8 @@
                 for (var i = 0; i < shapes.length; i++) {
                     var shape = shapes[i];
                     boxes.push({
+                        blockX: x,
+                        blockY: y,
                         left: (x + shape[0]) * tileSize,
                         top: (y + shape[1]) * tileSize,
                         right: (x + shape[2]) * tileSize,
@@ -2753,6 +2760,9 @@
             return 0;
         }
         var name = type.name;
+        if (type.tnt) {
+            return 15;
+        }
         if (name.indexOf("crimson_") === 0 || name.indexOf("warped_") === 0) {
             return 0;
         }
@@ -2836,6 +2846,10 @@
                     var by = y + (direction === 2 ? -1 : direction === 3 ? 1 : 0);
                     var chance = fireFuel(blockAt(bx, by));
                     if (chance && random(300) < chance) {
+                        if (blockTypes[blockAt(bx, by)].tnt) {
+                            primeTnt(bx, by, 80, null);
+                            continue;
+                        }
                         breakBlock(bx, by);
                         if (random(1) < 0.5) {
                             placeFire(bx, by);
