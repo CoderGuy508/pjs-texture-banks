@@ -17380,6 +17380,7 @@ var game = (function() {
         }
         var fallingView = !player.onGround ? constrain(renderVy / (tileSize * 0.4), 0, 1) : 0;
         targetZoom /= 1 + 0.5 * fallingView;
+        targetZoom *= 70 / settings.fov;
         var angleBlend = 1 - pow(1 - 0.035, frameElapsed / (1000 / 60));
         var targetAngleX = -mouseOffsetX * 5 - constrain(renderVx / tileSize * 3, -1, 1);
         var targetAngleY = mouseOffsetY * 5 + constrain(renderVy / tileSize * 2, -1, 1);
@@ -18410,7 +18411,11 @@ var game = (function() {
             return;
         }
         if (worldMenu.screen === "title") {
-            if (homeButtonHovered()) {
+            if (withinMenuButton(settingsButton(0, 1, floor(height * 0.52 + 55)))) {
+                menuState.open = true;
+                menuState.parent = "title";
+                menuState.page = "options";
+            } else if (homeButtonHovered()) {
                 worldMenu.screen = "worlds";
                 refreshWorlds();
             }
@@ -18482,6 +18487,278 @@ var game = (function() {
             }
         }
     };
+    var settings = {
+        bindings: {left: 65, right: 68, jump: 32, sneak: 83, sprint: 16, inventory: 69, drop: 81, offhand: 70},
+        biomeBlend: biomeBlendRadius,
+        fov: 70,
+        renderDistance: 8
+    };
+    var defaultBindings = {left: 65, right: 68, jump: 32, sneak: 83, sprint: 16, inventory: 69, drop: 81, offhand: 70};
+    var bindingNames = ["left", "right", "jump", "sneak", "sprint", "inventory", "drop", "offhand"];
+    var bindingLabels = ["Move Left", "Move Right", "Jump", "Sneak", "Sprint", "Inventory", "Drop Item", "Swap Offhand"];
+    var menuState = {open: false, page: "pause", parent: "pause", listening: null, offset: 0, error: ""};
+
+    var saveSettings = function() {
+        try {
+            if (!assetHost.localStorage) {
+                throw new Error("Storage unavailable");
+            }
+            assetHost.localStorage.setItem("minecraft-khan-settings", JSON.stringify(settings));
+            menuState.error = "";
+        } catch (error) {
+            menuState.error = "Could not save settings";
+        }
+    };
+    var loadSettings = function() {
+        try {
+            var stored = assetHost.localStorage && assetHost.localStorage.getItem("minecraft-khan-settings");
+            if (!stored) {
+                return;
+            }
+            var data = JSON.parse(stored);
+            if (data && data.bindings) {
+                for (var i = 0; i < bindingNames.length; i++) {
+                    var name = bindingNames[i];
+                    var code = data.bindings[name];
+                    if (typeof code === "number" && code > 0 && code < 256 && code !== 27) {
+                        settings.bindings[name] = code;
+                    }
+                }
+            }
+            if (data && typeof data.fov === "number") {
+                settings.fov = constrain(floor(data.fov), 50, 110);
+            }
+            if (data && typeof data.renderDistance === "number") {
+                settings.renderDistance = constrain(floor(data.renderDistance), 4, 12);
+                chunkLoadRadius = settings.renderDistance;
+                chunkUnloadRadius = chunkLoadRadius + 2;
+            }
+            if (data && typeof data.biomeBlend === "number") {
+                settings.biomeBlend = constrain(floor(data.biomeBlend), 0, 5);
+                biomeBlendRadius = settings.biomeBlend;
+            }
+        } catch (error) {
+            return;
+        }
+    };
+    loadSettings();
+
+    var translateControl = function(code) {
+        for (var i = 0; i < bindingNames.length; i++) {
+            var name = bindingNames[i];
+            if (settings.bindings[name] === code) {
+                return defaultBindings[name];
+            }
+        }
+        for (var j = 0; j < bindingNames.length; j++) {
+            var original = bindingNames[j];
+            if (defaultBindings[original] === code && settings.bindings[original] !== code) {
+                return -1;
+            }
+        }
+        return code;
+    };
+    var keyLabel = function(code) {
+        if (code === 16) {
+            return "Left Shift";
+        }
+        if (code === 32) {
+            return "Space";
+        }
+        if (code >= 65 && code <= 90 || code >= 48 && code <= 57) {
+            return String.fromCharCode(code);
+        }
+        return "Key " + code;
+    };
+    var openPause = function() {
+        menuState.open = true;
+        menuState.page = "pause";
+        menuState.parent = "pause";
+        menuState.listening = null;
+        inputQueue = [];
+        keys = {};
+        rightUseHeld = false;
+        mining.held = false;
+        resetMining();
+        previousTime = 0;
+        accumulator = 0;
+    };
+    var closePause = function() {
+        menuState.open = false;
+        menuState.listening = null;
+        keys = {};
+        previousTime = 0;
+        accumulator = 0;
+    };
+    var settingsButton = function(index, count, y) {
+        var full = min(200, width - 40);
+        var w = count === 2 ? (full - 4) / 2 : full;
+        return {x: floor((width - full) / 2 + index * (w + 4)), y: y, w: w, h: 20};
+    };
+    var settingsBack = function() {
+        if (menuState.page === "bindings") {
+            menuState.page = "controls";
+            menuState.listening = null;
+        } else if (menuState.page === "controls" || menuState.page === "video") {
+            menuState.page = "options";
+        } else if (menuState.parent === "title") {
+            menuState.open = false;
+            worldMenu.screen = "title";
+        } else {
+            menuState.page = "pause";
+        }
+    };
+    var settingsKey = function(code) {
+        if (menuState.listening) {
+            if (code === 27) {
+                menuState.listening = null;
+                return;
+            }
+            if (code > 0 && code < 256 && code !== 80 && code !== 114) {
+                var selected = menuState.listening;
+                for (var i = 0; i < bindingNames.length; i++) {
+                    var other = bindingNames[i];
+                    if (other !== selected && settings.bindings[other] === code) {
+                        settings.bindings[other] = settings.bindings[selected];
+                    }
+                }
+                settings.bindings[selected] = code;
+                menuState.listening = null;
+                saveSettings();
+            }
+            return;
+        }
+        if (code === 27 || code === 80 && menuState.page === "pause") {
+            if (menuState.page === "pause") {
+                closePause();
+            } else {
+                settingsBack();
+            }
+        } else if (menuState.page === "bindings" && (code === 38 || code === 40)) {
+            menuState.offset = constrain(menuState.offset + (code === 38 ? -1 : 1), 0, max(0, bindingNames.length - 6));
+        }
+    };
+    var settingsClick = function() {
+        if (menuState.page === "pause") {
+            if (withinMenuButton(settingsButton(0, 1, 95))) {
+                closePause();
+            } else if (withinMenuButton(settingsButton(0, 1, 143))) {
+                menuState.parent = "pause";
+                menuState.page = "options";
+            } else if (withinMenuButton(settingsButton(0, 1, 191))) {
+                menuState.open = false;
+                openHome(true);
+            }
+            return;
+        }
+        if (menuState.page === "options") {
+            if (withinMenuButton(settingsButton(0, 1, 70))) {
+                settings.fov = settings.fov >= 110 ? 50 : settings.fov + 10;
+                saveSettings();
+            } else if (withinMenuButton(settingsButton(0, 2, 105))) {
+                menuState.page = "controls";
+            } else if (withinMenuButton(settingsButton(1, 2, 105))) {
+                menuState.page = "video";
+            } else if (withinMenuButton(settingsButton(0, 1, height - 40))) {
+                settingsBack();
+            }
+        } else if (menuState.page === "controls") {
+            if (withinMenuButton(settingsButton(0, 1, 105))) {
+                menuState.page = "bindings";
+            } else if (withinMenuButton(settingsButton(0, 1, height - 40))) {
+                settingsBack();
+            }
+        } else if (menuState.page === "video") {
+            if (withinMenuButton(settingsButton(0, 1, 105))) {
+                settings.biomeBlend = (settings.biomeBlend + 1) % 6;
+                biomeBlendRadius = settings.biomeBlend;
+                biomeTintCache = {};
+                biomeTintCacheSize = 0;
+                for (var j = 0; j < worldRenderer.sections.length; j++) {
+                    worldRenderer.sections[j].meshRevision = (worldRenderer.sections[j].meshRevision || 0) + 1;
+                }
+                saveSettings();
+            } else if (withinMenuButton(settingsButton(0, 1, 132))) {
+                settings.renderDistance = settings.renderDistance >= 12 ? 4 : settings.renderDistance + 2;
+                chunkLoadRadius = settings.renderDistance;
+                chunkUnloadRadius = chunkLoadRadius + 2;
+                saveSettings();
+            } else if (withinMenuButton(settingsButton(0, 1, height - 40))) {
+                settingsBack();
+            }
+        } else if (menuState.page === "bindings") {
+            for (var row = 0; row < 6; row++) {
+                var index = row + menuState.offset;
+                if (index < bindingNames.length && withinMenuButton(settingsButton(0, 1, 65 + row * 27))) {
+                    menuState.listening = bindingNames[index];
+                    return;
+                }
+            }
+            if (withinMenuButton(settingsButton(0, 2, height - 67))) {
+                menuState.offset = max(0, menuState.offset - 1);
+            } else if (withinMenuButton(settingsButton(1, 2, height - 67))) {
+                menuState.offset = min(bindingNames.length - 6, menuState.offset + 1);
+            } else if (withinMenuButton(settingsButton(0, 2, height - 40))) {
+                for (var k = 0; k < bindingNames.length; k++) {
+                    settings.bindings[bindingNames[k]] = defaultBindings[bindingNames[k]];
+                }
+                saveSettings();
+            } else if (withinMenuButton(settingsButton(1, 2, height - 40))) {
+                settingsBack();
+            }
+        }
+    };
+    var renderSettings = function() {
+        if (menuState.parent === "title") {
+            background(57, 40, 29);
+            if (textures.dirt) {
+                for (var y = 0; y < height; y += 32) {
+                    for (var x = 0; x < width; x += 32) {
+                        image(textures.dirt, x, y, 32, 32);
+                    }
+                }
+            }
+        }
+        noStroke();
+        fill(0, 0, 0, 170);
+        rect(0, 0, width, height);
+        var title = menuState.page === "pause" ? "Game Menu" : menuState.page === "options" ? "Options" :
+            menuState.page === "controls" ? "Controls" : menuState.page === "video" ? "Video Settings" : "Key Binds";
+        drawGuiText(title, width / 2, 30, 2, "center", 255, 255, 255, true);
+        if (menuState.page === "pause") {
+            drawWorldButton(settingsButton(0, 1, 95), "Back to Game", true);
+            drawWorldButton(settingsButton(0, 1, 143), "Options...", true);
+            drawWorldButton(settingsButton(0, 1, 191), "Save and Quit to Title", !worldMenu.busy);
+        } else if (menuState.page === "options") {
+            drawWorldButton(settingsButton(0, 1, 70), "FOV: " + settings.fov, true);
+            drawWorldButton(settingsButton(0, 2, 105), "Controls...", true);
+            drawWorldButton(settingsButton(1, 2, 105), "Video Settings...", true);
+            drawWorldButton(settingsButton(0, 1, height - 40), "Done", true);
+        } else if (menuState.page === "controls") {
+            drawWorldButton(settingsButton(0, 1, 105), "Key Binds...", true);
+            drawWorldButton(settingsButton(0, 1, height - 40), "Done", true);
+        } else if (menuState.page === "video") {
+            drawWorldButton(settingsButton(0, 1, 105), "Biome Blend: " + settings.biomeBlend, true);
+            drawWorldButton(settingsButton(0, 1, 132), "Render Distance: " + settings.renderDistance, true);
+            drawWorldButton(settingsButton(0, 1, height - 40), "Done", true);
+        } else {
+            for (var i = 0; i < 6; i++) {
+                var index = i + menuState.offset;
+                if (index < bindingNames.length) {
+                    var name = bindingNames[index];
+                    var value = menuState.listening === name ? "> " + keyLabel(settings.bindings[name]) + " <" : keyLabel(settings.bindings[name]);
+                    drawWorldButton(settingsButton(0, 1, 65 + i * 27), bindingLabels[index] + ": " + value, true);
+                }
+            }
+            drawWorldButton(settingsButton(0, 2, height - 67), "Up", menuState.offset > 0);
+            drawWorldButton(settingsButton(1, 2, height - 67), "Down", menuState.offset < bindingNames.length - 6);
+            drawWorldButton(settingsButton(0, 2, height - 40), "Reset Keys", true);
+            drawWorldButton(settingsButton(1, 2, height - 40), "Done", true);
+        }
+        if (menuState.error) {
+            drawGuiText(menuState.error, width / 2, height - 85, 1, "center", 255, 100, 100, true);
+        }
+    };
     var startGame = function() {
         if (!hasPlayed) {
             stockStartingInventory();
@@ -18494,13 +18771,13 @@ var game = (function() {
         previousTime = 0;
     };
 
-    var openHome = function() {
+    var openHome = function(toTitle) {
         saveCurrentWorld(function(error) {
             if (error) {
                 return;
             }
             scene = "home";
-            worldMenu.screen = "worlds";
+            worldMenu.screen = toTitle ? "title" : "worlds";
             inputQueue = [];
             rightUseHeld = false;
             rightUseTicks = 0;
@@ -18509,7 +18786,9 @@ var game = (function() {
             keys = {};
             accumulator = 0;
             previousTime = 0;
-            refreshWorlds();
+            if (!toTitle) {
+                refreshWorlds();
+            }
         });
     };
 
@@ -18708,6 +18987,10 @@ var game = (function() {
     };
 
     var renderHome = function() {
+        if (menuState.open && menuState.parent === "title") {
+            renderSettings();
+            return;
+        }
         if (worldMenu.generating) {
             renderWorldLoading();
             return;
@@ -18730,6 +19013,7 @@ var game = (function() {
             }
             var button = homeButtonBounds();
             drawWorldButton(button, "Singleplayer", true);
+            drawWorldButton(settingsButton(0, 1, floor(height * 0.52 + 55)), "Options...", true);
         } else if (worldMenu.screen === "worlds") {
             drawGuiText("Select World", width / 2, 25, 2, "center", 255, 255, 255, true);
             for (var i = 0; i < min(5, worldMenu.worlds.length - worldMenu.offset); i++) {
@@ -18895,8 +19179,12 @@ var game = (function() {
         var renderElapsed = constrain(now - previousTime, 0, 250);
         var elapsed = min(renderElapsed, maxFrameTime);
         previousTime = now;
-        accumulator += elapsed;
-        while (accumulator >= tickLength && !worldMenu.busy) {
+        if (!menuState.open) {
+            accumulator += elapsed;
+        } else {
+            accumulator = 0;
+        }
+        while (accumulator >= tickLength && !worldMenu.busy && !menuState.open) {
             diagnosticPhase = "updating game simulation";
             simulation.tick();
             accumulator = max(0, accumulator - tickLength);
@@ -18910,13 +19198,16 @@ var game = (function() {
             return;
         }
         diagnosticPhase = "drawing world view";
-        render(player.health <= 0 ? 1 : accumulator / tickLength, renderElapsed);
+        render(player.health <= 0 || menuState.open ? 1 : accumulator / tickLength, menuState.open ? 0 : renderElapsed);
         if (inventoryOpen && player.health > 0) {
             diagnosticPhase = "drawing inventory";
             renderInventory();
         }
         if (player.health <= 0) {
             renderDeathScreen();
+        }
+        if (menuState.open) {
+            renderSettings();
         }
         if (worldMenu.error) {
             drawGuiText(worldMenu.error.slice(0, 48), width / 2, 20, 1, "center", 255, 100, 100, true);
@@ -19057,7 +19348,7 @@ var game = (function() {
                 return;
             }
             if (code === 27 || code === 80) {
-                openHome();
+                openPause();
                 return;
             }
             if (!keys[code]) {
@@ -19114,12 +19405,12 @@ var game = (function() {
                     release(action.value);
                 }
                 inputPointer = null;
-                if (scene === "home") {
+                if (scene === "home" || menuState.open) {
                     inputQueue = [];
                     break;
                 }
             }
-            if (scene !== "home") {
+            if (scene !== "home" && !menuState.open) {
                 player.syncAttackHeldItem();
                 updateWorldGeneration();
                 diagnosticPhase = "updating water";
@@ -19154,6 +19445,12 @@ var game = (function() {
 
     var client = {
         click: function(button) {
+            if (menuState.open) {
+                if (button === LEFT) {
+                    settingsClick();
+                }
+                return;
+            }
             if (scene === "home" || !startupComplete) {
                 click(button);
             } else {
@@ -19161,6 +19458,9 @@ var game = (function() {
             }
         },
         release: function(button) {
+            if (menuState.open) {
+                return;
+            }
             if (scene === "home" || !startupComplete) {
                 release(button);
             } else {
@@ -19168,17 +19468,21 @@ var game = (function() {
             }
         },
         keyDown: function(code, character) {
+            if (menuState.open) {
+                settingsKey(code);
+                return;
+            }
             if (scene === "home" || !startupComplete) {
                 handleKeyDown(code, character);
             } else {
-                enqueueInput("down", code, character);
+                enqueueInput("down", translateControl(code), character);
             }
         },
         keyUp: function(code) {
-            if (scene === "home" || !startupComplete) {
+            if (menuState.open || scene === "home" || !startupComplete) {
                 keys[code] = false;
             } else {
-                enqueueInput("up", code);
+                enqueueInput("up", translateControl(code));
             }
         }
     };
@@ -19426,7 +19730,9 @@ draw = function() {
     }
 };
 keyPressed = function() {
-    game.keyDown(keyCode, String(key));
+    if (keyCode !== 27) {
+        game.keyDown(keyCode, String(key));
+    }
 };
 keyReleased = function() {
     game.keyUp(keyCode);
@@ -19441,6 +19747,9 @@ if (inputCanvas.minecraftMouseHandlers) {
     inputCanvas.removeEventListener("mousedown", inputCanvas.minecraftMouseHandlers.press);
     inputHost.removeEventListener("mouseup", inputCanvas.minecraftMouseHandlers.release);
     inputHost.removeEventListener("blur", inputCanvas.minecraftMouseHandlers.blur);
+    if (inputCanvas.minecraftMouseHandlers.escape) {
+        inputHost.removeEventListener("keydown", inputCanvas.minecraftMouseHandlers.escape, true);
+    }
 }
 var inputPress = function(event) {
     if (event.button === 0 && !leftMouseHeld) {
@@ -19470,7 +19779,15 @@ var inputBlur = function() {
         game.release(RIGHT);
     }
 };
-inputCanvas.minecraftMouseHandlers = {press: inputPress, release: inputRelease, blur: inputBlur};
+var inputEscape = function(event) {
+    if ((event.key === "Escape" || event.keyCode === 27) && !event.repeat &&
+            (event.target === inputCanvas || inputHost.document.activeElement === inputCanvas)) {
+        event.preventDefault();
+        game.keyDown(27, "");
+    }
+};
+inputCanvas.minecraftMouseHandlers = {press: inputPress, release: inputRelease, blur: inputBlur, escape: inputEscape};
+inputHost.addEventListener("keydown", inputEscape, true);
 inputCanvas.addEventListener("mousedown", inputPress);
 inputHost.addEventListener("mouseup", inputRelease);
 inputHost.addEventListener("blur", inputBlur);

@@ -1770,6 +1770,7 @@
         }
         var fallingView = !player.onGround ? constrain(renderVy / (tileSize * 0.4), 0, 1) : 0;
         targetZoom /= 1 + 0.5 * fallingView;
+        targetZoom *= 70 / settings.fov;
         var angleBlend = 1 - pow(1 - 0.035, frameElapsed / (1000 / 60));
         var targetAngleX = -mouseOffsetX * 5 - constrain(renderVx / tileSize * 3, -1, 1);
         var targetAngleY = mouseOffsetY * 5 + constrain(renderVy / tileSize * 2, -1, 1);

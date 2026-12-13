@@ -39,7 +39,9 @@ draw = function() {
     }
 };
 keyPressed = function() {
-    game.keyDown(keyCode, String(key));
+    if (keyCode !== 27) {
+        game.keyDown(keyCode, String(key));
+    }
 };
 keyReleased = function() {
     game.keyUp(keyCode);
@@ -54,6 +56,9 @@ if (inputCanvas.minecraftMouseHandlers) {
     inputCanvas.removeEventListener("mousedown", inputCanvas.minecraftMouseHandlers.press);
     inputHost.removeEventListener("mouseup", inputCanvas.minecraftMouseHandlers.release);
     inputHost.removeEventListener("blur", inputCanvas.minecraftMouseHandlers.blur);
+    if (inputCanvas.minecraftMouseHandlers.escape) {
+        inputHost.removeEventListener("keydown", inputCanvas.minecraftMouseHandlers.escape, true);
+    }
 }
 var inputPress = function(event) {
     if (event.button === 0 && !leftMouseHeld) {
@@ -83,7 +88,15 @@ var inputBlur = function() {
         game.release(RIGHT);
     }
 };
-inputCanvas.minecraftMouseHandlers = {press: inputPress, release: inputRelease, blur: inputBlur};
+var inputEscape = function(event) {
+    if ((event.key === "Escape" || event.keyCode === 27) && !event.repeat &&
+            (event.target === inputCanvas || inputHost.document.activeElement === inputCanvas)) {
+        event.preventDefault();
+        game.keyDown(27, "");
+    }
+};
+inputCanvas.minecraftMouseHandlers = {press: inputPress, release: inputRelease, blur: inputBlur, escape: inputEscape};
+inputHost.addEventListener("keydown", inputEscape, true);
 inputCanvas.addEventListener("mousedown", inputPress);
 inputHost.addEventListener("mouseup", inputRelease);
 inputHost.addEventListener("blur", inputBlur);

@@ -10,13 +10,13 @@
         previousTime = 0;
     };
 
-    var openHome = function() {
+    var openHome = function(toTitle) {
         saveCurrentWorld(function(error) {
             if (error) {
                 return;
             }
             scene = "home";
-            worldMenu.screen = "worlds";
+            worldMenu.screen = toTitle ? "title" : "worlds";
             inputQueue = [];
             rightUseHeld = false;
             rightUseTicks = 0;
@@ -25,7 +25,9 @@
             keys = {};
             accumulator = 0;
             previousTime = 0;
-            refreshWorlds();
+            if (!toTitle) {
+                refreshWorlds();
+            }
         });
     };
 
@@ -224,6 +226,10 @@
     };
 
     var renderHome = function() {
+        if (menuState.open && menuState.parent === "title") {
+            renderSettings();
+            return;
+        }
         if (worldMenu.generating) {
             renderWorldLoading();
             return;
@@ -246,6 +252,7 @@
             }
             var button = homeButtonBounds();
             drawWorldButton(button, "Singleplayer", true);
+            drawWorldButton(settingsButton(0, 1, floor(height * 0.52 + 55)), "Options...", true);
         } else if (worldMenu.screen === "worlds") {
             drawGuiText("Select World", width / 2, 25, 2, "center", 255, 255, 255, true);
             for (var i = 0; i < min(5, worldMenu.worlds.length - worldMenu.offset); i++) {
@@ -411,8 +418,12 @@
         var renderElapsed = constrain(now - previousTime, 0, 250);
         var elapsed = min(renderElapsed, maxFrameTime);
         previousTime = now;
-        accumulator += elapsed;
-        while (accumulator >= tickLength && !worldMenu.busy) {
+        if (!menuState.open) {
+            accumulator += elapsed;
+        } else {
+            accumulator = 0;
+        }
+        while (accumulator >= tickLength && !worldMenu.busy && !menuState.open) {
             diagnosticPhase = "updating game simulation";
             simulation.tick();
             accumulator = max(0, accumulator - tickLength);
@@ -426,13 +437,16 @@
             return;
         }
         diagnosticPhase = "drawing world view";
-        render(player.health <= 0 ? 1 : accumulator / tickLength, renderElapsed);
+        render(player.health <= 0 || menuState.open ? 1 : accumulator / tickLength, menuState.open ? 0 : renderElapsed);
         if (inventoryOpen && player.health > 0) {
             diagnosticPhase = "drawing inventory";
             renderInventory();
         }
         if (player.health <= 0) {
             renderDeathScreen();
+        }
+        if (menuState.open) {
+            renderSettings();
         }
         if (worldMenu.error) {
             drawGuiText(worldMenu.error.slice(0, 48), width / 2, 20, 1, "center", 255, 100, 100, true);
@@ -573,7 +587,7 @@
                 return;
             }
             if (code === 27 || code === 80) {
-                openHome();
+                openPause();
                 return;
             }
             if (!keys[code]) {
@@ -630,12 +644,12 @@
                     release(action.value);
                 }
                 inputPointer = null;
-                if (scene === "home") {
+                if (scene === "home" || menuState.open) {
                     inputQueue = [];
                     break;
                 }
             }
-            if (scene !== "home") {
+            if (scene !== "home" && !menuState.open) {
                 player.syncAttackHeldItem();
                 updateWorldGeneration();
                 diagnosticPhase = "updating water";
@@ -670,6 +684,12 @@
 
     var client = {
         click: function(button) {
+            if (menuState.open) {
+                if (button === LEFT) {
+                    settingsClick();
+                }
+                return;
+            }
             if (scene === "home" || !startupComplete) {
                 click(button);
             } else {
@@ -677,6 +697,9 @@
             }
         },
         release: function(button) {
+            if (menuState.open) {
+                return;
+            }
             if (scene === "home" || !startupComplete) {
                 release(button);
             } else {
@@ -684,17 +707,21 @@
             }
         },
         keyDown: function(code, character) {
+            if (menuState.open) {
+                settingsKey(code);
+                return;
+            }
             if (scene === "home" || !startupComplete) {
                 handleKeyDown(code, character);
             } else {
-                enqueueInput("down", code, character);
+                enqueueInput("down", translateControl(code), character);
             }
         },
         keyUp: function(code) {
-            if (scene === "home" || !startupComplete) {
+            if (menuState.open || scene === "home" || !startupComplete) {
                 keys[code] = false;
             } else {
-                enqueueInput("up", code);
+                enqueueInput("up", translateControl(code));
             }
         }
     };

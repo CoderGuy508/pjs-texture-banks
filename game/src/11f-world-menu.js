@@ -299,7 +299,11 @@
             return;
         }
         if (worldMenu.screen === "title") {
-            if (homeButtonHovered()) {
+            if (withinMenuButton(settingsButton(0, 1, floor(height * 0.52 + 55)))) {
+                menuState.open = true;
+                menuState.parent = "title";
+                menuState.page = "options";
+            } else if (homeButtonHovered()) {
                 worldMenu.screen = "worlds";
                 refreshWorlds();
             }
