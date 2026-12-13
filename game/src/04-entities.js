@@ -88,6 +88,12 @@
                     amount = min(amount, box.left - right);
                 } else if (amount < 0 && left >= box.right) {
                     amount = max(amount, box.right - left);
+                } else if (right > box.left && left < box.right) {
+                    var entityCenter = left + right;
+                    var blockCenter = box.left + box.right;
+                    if (amount > 0 && entityCenter < blockCenter || amount < 0 && entityCenter > blockCenter) {
+                        amount = 0;
+                    }
                 }
             }
         }

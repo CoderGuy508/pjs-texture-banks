@@ -273,7 +273,14 @@ var game = (function() {
     var treeFadeLevels = {};
     var naturalTreeAt = function(x, y) {
         var state = blockStates[blockKey(x, y)];
-        return state && state.naturalTree || (blockTypes[blockAt(x, y)].bookshelf ? "bookshelf" : null);
+        var type = blockTypes[blockAt(x, y)];
+        if (type.bookshelf) {
+            return "bookshelf";
+        }
+        if (state && state.naturalTree && (type.log || type.leaves)) {
+            return state.naturalTree;
+        }
+        return null;
     };
     var blockEntities = {};
     var blockRevisions = {};
@@ -5640,6 +5647,12 @@ var game = (function() {
                     amount = min(amount, box.left - right);
                 } else if (amount < 0 && left >= box.right) {
                     amount = max(amount, box.right - left);
+                } else if (right > box.left && left < box.right) {
+                    var entityCenter = left + right;
+                    var blockCenter = box.left + box.right;
+                    if (amount > 0 && entityCenter < blockCenter || amount < 0 && entityCenter > blockCenter) {
+                        amount = 0;
+                    }
                 }
             }
         }

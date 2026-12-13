@@ -108,7 +108,14 @@ var game = (function() {
     var treeFadeLevels = {};
     var naturalTreeAt = function(x, y) {
         var state = blockStates[blockKey(x, y)];
-        return state && state.naturalTree || (blockTypes[blockAt(x, y)].bookshelf ? "bookshelf" : null);
+        var type = blockTypes[blockAt(x, y)];
+        if (type.bookshelf) {
+            return "bookshelf";
+        }
+        if (state && state.naturalTree && (type.log || type.leaves)) {
+            return state.naturalTree;
+        }
+        return null;
     };
     var blockEntities = {};
     var blockRevisions = {};
