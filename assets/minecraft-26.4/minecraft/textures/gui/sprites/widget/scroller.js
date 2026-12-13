@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/widget/scroller"] = {"width":6,"height":32,"stride":1,"palette":["ffc0c0c0","ff808080"],"data":"AAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABAAAAABBBBBBB","metadata":{"gui":{"scaling":{"type":"nine_slice","width":6,"height":32,"border":1}}}};

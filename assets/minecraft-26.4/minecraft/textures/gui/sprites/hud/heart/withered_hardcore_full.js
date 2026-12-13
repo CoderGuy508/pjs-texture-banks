@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/hud/heart/withered_hardcore_full"] = {"width":9,"height":9,"stride":1,"palette":["00000000","ff3b1313","ffcbcbcb","ff2b2b2b","ff9d9d9d","ff2f0f0f","ffb5b5b5","ffb4b4b4","ff2c0e0e","ff2a0e0e","ff202020","ff9c9c9c"],"data":"AAAAAAAAAAABBABBAAABCDBDEBAAFEGDHEIAAJKLDEKJAAAJKDKJAAAAAJKJAAAAAAAJAAAAAAAAAAAAA"};

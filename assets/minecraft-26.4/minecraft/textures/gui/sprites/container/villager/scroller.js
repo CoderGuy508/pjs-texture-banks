@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/container/villager/scroller"] = {"width":6,"height":27,"stride":1,"palette":["ffffffff","ff8b8b8b","ffc6c6c6","ff555555"],"data":"AAAAABACCCCDACBBCDACCCCDACBBCDACCCCDACBBCDACCCCDACBBCDACCCCDACBBCDACCCCDACBBCDACCCCDACBBCDACCCCDACBBCDACCCCDACBBCDACCCCDACBBCDACCCCDACBBCDACCCCDACBBCDACCCCDBDDDDD"};

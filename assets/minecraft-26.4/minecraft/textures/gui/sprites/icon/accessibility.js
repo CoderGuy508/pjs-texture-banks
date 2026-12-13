@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/icon/accessibility"] = {"width":15,"height":15,"stride":1,"palette":["00000000","fffcfcfc","ff2a2a2a","ff000000","ffaaaaaa","ff6c6c6c","ff6e6e6e","ffd6d6d6"],"data":"AAAABBBBBBAAAAAAAAABBBBBBCAAAAAAAABBBBBBCAAAAAAAABDBBDBCAAAAAAAABDBBDBCAAAAAAAABBBBBBCAAAABBBBEFFFFGGBBBABBBBBBBBBBBBBBCEFFCBBBBBBCFFFCACCCBBBBBBCCCCCAAAAHHHHHHCAAAAAAAAHHCAHHCAAAAAAAABBCABBCAAAAAAAABBCABBCAAAAAAAACCCACCCAAAA"};

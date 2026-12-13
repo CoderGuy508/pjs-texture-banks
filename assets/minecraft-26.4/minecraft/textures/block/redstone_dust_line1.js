@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/block/redstone_dust_line1"] = {"width":16,"height":16,"stride":1,"palette":["00000000","ffebebeb","fffefefe","ffd9d9d9"],"data":"AAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAABDAAAAAAAAAAAAAABADAAAAAAAAAAAAAAADAAAAAAAAAAAAAABCAAAAAAAAAAAAABBAAAAAAAAAAAAAACAAAAAAAAAAAAAAABAAAAAAAAAAAAAACCBAAAAAAAAAAAAAAAACAAAAAAAAAAAAADCAAAAAAAAAAAAAAACAAAAAAAAAAAAAAACAAAAAAAAAAAAAACAAAAAAAA","metadata":{"texture":{"mipmap_strategy":"mean"}}};

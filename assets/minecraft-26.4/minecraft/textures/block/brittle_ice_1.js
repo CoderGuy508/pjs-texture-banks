@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/block/brittle_ice_1"] = {"width":16,"height":16,"stride":1,"palette":["be86aefd","be92b9fe","bebcd4ff","bea1c3ff","be8cb3fe","ff7ca5f4","ffbcd4ff","ff779aeb","ffa1c3ff","bec8dcff","ff7491e3"],"data":"AAABBCDBBBEEDDDBAABBDDBFBEEBDBEAAEBBBBBGFEHDBEAABBEBBBEEGHFBEEAEBEEBBEBEIFIEEEBBEEBBBEEAIIEBBBDDAEBBEEBAEEBFDDBBAAEEEBBBEBBDFDBEAEEBBBBAEEDCHHFAEBBFBBAAADJFIIIABBBFBAAABDBFIAAEBDFFEAABDBBIBEABDDGHKHFEBBBBEEBBJDBGGIIFBBBEEBBBDBEAAAIIDBBEEBDJBAAABBCDBBEEEDCD"};

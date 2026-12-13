@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/hud/heart/frozen_hardcore_full_blinking"] = {"width":9,"height":9,"stride":1,"palette":["00000000","036acce6","ff4cbad8","ff6b949e","ff80e5ef","ff67848c","ffa8f7ff","ff01bef2","ffe1fcff"],"data":"AAAAAAAAAABCCACCAAACDCECFCAACFDGDFCAAGEFCFEGAAAHEIEHAAAAAHEHAAAAAAAHAAAAAAAAAAAAA"};

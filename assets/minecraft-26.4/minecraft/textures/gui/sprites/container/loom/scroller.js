@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/container/loom/scroller"] = {"width":12,"height":15,"stride":1,"palette":["ffffffff","ff8b8b8b","ffc6c6c6","ff555555"],"data":"AAAAAAAAAAABACCCCCCCCCCDACBBBBBBBBCDACCCCCCCCCCDACBBBBBBBBCDACCCCCCCCCCDACBBBBBBBBCDACCCCCCCCCCDACBBBBBBBBCDACCCCCCCCCCDACBBBBBBBBCDACCCCCCCCCCDACBBBBBBBBCDACCCCCCCCCCDBDDDDDDDDDDD"};

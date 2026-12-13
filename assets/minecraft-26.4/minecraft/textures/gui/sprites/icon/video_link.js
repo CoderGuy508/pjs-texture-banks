@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/icon/video_link"] = {"width":15,"height":15,"stride":1,"palette":["00000000","ffc7ccd1","ffb97a57","ffffffff","fffff200","ff99d9ea","ff22b14c","ffff01ff","ffed1c24","ffa349a4","ff3f48cc","ff333300","ff000000"],"data":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABABAAAAAAAAAAAAABAAAAAAACCCCCCCCCCCAAAACDEFGHIJKLCAAAACDEFGHIJKLCAAAACDEFGHIJKLCAAAACDEFGHIJKLCAAAACDEFGHIJKLCAAAACDEFGHIJKLCAAAACMMMMMMMMMCAAAACCCCCCCCCCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"};

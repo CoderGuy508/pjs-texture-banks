@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/container/brewing_stand/fuel_length"] = {"width":18,"height":4,"stride":1,"palette":["00000000","ffb36b19","ffb15b10","ffa86d1b","ff953300","ffffc100","fffff32d","fffff87e","ffae3c00","ffd8ae26","ffb9931c","ff9b5607","ffbf5a00"],"data":"ABCBDDBBBDDDBDDBDAEFGFGGFFGHGGGHHHGBIJKKJKKJJKKJKJJKKLAMMIIIIIIMMMMMMIEA"};

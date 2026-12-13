@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/icon/draft_report"] = {"width":15,"height":15,"stride":1,"palette":["00000000","ff4c4835","ffe6db9c","fffbfbfb","ffdf372a","ffc82517","ffad2314"],"data":"AAAAAAAABBAAAAAAAAAAABBCCBAAAAAAABBBCCDCCBAAAABBCCCDDCDDCBAABCCDDDDEFDDDCBABCCCCCCFGDDDDCBABCDDDDDDDDDDCBAABCDDDDDDDCCBAAABCDDDDDCCBBAAAAABCDDCCBBAAAAAAAABCCBBAAAAAAAAAAABBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"};

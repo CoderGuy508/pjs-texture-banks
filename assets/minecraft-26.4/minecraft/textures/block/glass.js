@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/block/glass"] = {"width":16,"height":16,"stride":1,"palette":["ffd0eae9","ffa8d0d9","00808080","ff7baeb7","ff8bc1cd"],"data":"AAAAAAAAAAAAAAABACCCCCCCCCCCCCCBACCCACCCCCCCCCCDACCACCCCCCCCCCCDACBCCCCCCCCCCCCDACCCCCCCCCCCCCCEACCCCCCCCCCCCCCDACCCCCCCCCCCCCCEACCCCCCCCCCCCCCEACCCCCCCCCCCCCCEACCCCCCCCCCCCCCEACCCCCCCCCCCCCCEBCCCCCCCCCCCCACEACCCCCCCCCCCACCEBCCCCCCCCCCCCCCBBBEBEEEEEEEEEEBB","metadata":{"texture":{"mipmap_strategy":"mean"}}};

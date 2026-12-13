@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/container/loom/pattern_highlighted"] = {"width":14,"height":14,"stride":1,"palette":["fffab9ef","ffb688ae","ff654c61","ff211d17","ff51493a","ff6b614c"],"data":"AAAAAAAAAAAAABABBBBBBBBBBBBCABBBBBBBBBBBBCABBBBDDDDBBBBCABBBBDEEEBBBBCABBBBDEEEBBBBCABBBBDEEEBBBBCABBBBDEEEBBBBCABBBBDEEEBBBBCABBBBDEEEBBBBCABBBBDEEEBBBBCABBBBEFFFBBBBCABBBBBBBBBBBBCBCCCCCCCCCCCCC"};

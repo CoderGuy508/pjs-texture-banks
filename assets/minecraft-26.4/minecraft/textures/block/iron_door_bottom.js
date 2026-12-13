@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/block/iron_door_bottom"] = {"width":16,"height":16,"stride":1,"palette":["ff2e2e2e","ffcdcaca","ffb1b1b1","ffbebebe","ffe6e6e6","ffa1a1a1","ffd2d2d2","ffdbdada","ffa6a6a6","ff434343"],"data":"ABCBBDDECBBCCEBFGBDGEEEGDGEEEGBFGBGGBBDDBBBDDBBFHBFCCCCBFCCCCGBFHBCBBBBGCBBBBGBFHBCBBBDECBBBDEBFHBCBBDDECBBDDEBFHBDGEEEGDGEEEGDFGBGGGBDDBGGBDDDIHBFCCCCBDCCCCGBFJBCBBBBGCBBBBGBIABCBBBDECBBBDEBFGBCBBDDECBBDDEBFGBDGEEEGDGEEEGDIHDDBGGBDDBGGBDFICFIIIIIIIIIIIIII"};

@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/block/dried_ghast_hydration_2_top"] = {"width":16,"height":16,"stride":1,"palette":["ffd3caca","ffb3b1b1","ffc6bfbf","ffafadad","ffb3b2b2","ffa7a5a5","ff9d9696","ffbdb4b4"],"data":"AABCDADCEAAAAAAAACFCFCFCFAAAAAAACCFCFCFCFCCCCCCCCCFCFCFEFCCCCCCCACGEGCGFCCCCCCCCACGGBCGGCAAAAAAACCBGCCGECAAAAAAAACCDCCDCCAAAAAAAACCHCCHCCAAAAAAAAAACACCAAAAAAAAAAAACACCAAACCCCCCAAACACCAAACCCCCCAAACACCAAACCCCCCAAACACCAAACCCCCCAAACACCAAACCCCCCAAACACCAAACCCCCC"};

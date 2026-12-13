@@ -3877,9 +3877,9 @@ var game = (function() {
         }
         var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
         var offset = (y * definition.width + x) * definition.stride;
-        var index = alphabet.indexOf(definition.data.charAt(offset));
-        if (definition.stride === 2) {
-            index = index * 64 + alphabet.indexOf(definition.data.charAt(offset + 1));
+        var index = 0;
+        for (var digit = 0; digit < definition.stride; digit++) {
+            index = index * 64 + alphabet.indexOf(definition.data.charAt(offset + digit));
         }
         var value = definition.palette[index];
         if (!value) {
@@ -4234,11 +4234,7 @@ var game = (function() {
     };
 
     var textureBankNumber = function(name) {
-        var total = 0;
-        for (var i = 0; i < name.length; i++) {
-            total += name.charCodeAt(i);
-        }
-        return total % 64;
+        return max(0, name.toLowerCase().charCodeAt(0) - 97);
     };
 
     var requestTextureBankNumber = function(bank) {
@@ -4250,7 +4246,7 @@ var game = (function() {
             return;
         }
         textureBankStatus[bank] = "loading";
-        var file = "bank-" + (bank < 10 ? "0" : "") + bank + ".js";
+        var file = "blocks-" + String.fromCharCode(97 + bank) + ".js";
         try {
             loadBankScript(textureBankUrl + file, function(incoming) {
                 if (!incoming) {
@@ -4650,7 +4646,7 @@ var game = (function() {
     var updateTexturePreload = function() {
         var active = itemBank.status === "loading" ? 1 : 0;
         var ready = 0;
-        for (var i = 0; i < 64; i++) {
+        for (var i = 0; i < 26; i++) {
             if (textureBankStatus[i] === "loading") {
                 active++;
             } else if (textureBankStatus[i] === "ready") {
@@ -4661,13 +4657,13 @@ var game = (function() {
             requestItemBank();
             active++;
         }
-        for (var bank = 0; bank < 64 && active < 4; bank++) {
+        for (var bank = 0; bank < 26 && active < 4; bank++) {
             if (textureBankStatus[bank] !== "ready" && textureBankStatus[bank] !== "loading" && (!textureBankRetryAt[bank] || millis() >= textureBankRetryAt[bank])) {
                 requestTextureBankNumber(bank);
                 active++;
             }
         }
-        if (!stairIconsQueued && ready === 64 && itemBank.status === "ready") {
+        if (!stairIconsQueued && ready === 26 && itemBank.status === "ready") {
             var stairs = Object.keys(stairIconTextures);
             for (var stair = 0; stair < stairs.length; stair++) {
                 requestTexture(stairs[stair]);
@@ -4687,7 +4683,7 @@ var game = (function() {
         updateSkinAssets();
         updateWeatherAssets();
         updateSkyAssets();
-        return ready === 64 && itemBank.status === "ready" && chestBank.status === "ready" &&
+        return ready === 26 && itemBank.status === "ready" && chestBank.status === "ready" &&
             glintBank.status === "ready" && goldenAppleBank.status === "ready" &&
             cowAssets.status === "ready" && pigAssets.status === "ready" && sheepAssets.status === "ready" &&
             !!tooltipFont.glyphs && shieldAssets.ready && hudAssets.ready && skinAssets.ready &&
@@ -17451,12 +17447,12 @@ var game = (function() {
 
     var loadingProgress = function(logoProgress, texturesPreloaded) {
         var readyBanks = 0;
-        for (var i = 0; i < 64; i++) {
+        for (var i = 0; i < 26; i++) {
             if (textureBankStatus[i] === "ready") {
                 readyBanks++;
             }
         }
-        var banks = (readyBanks + (itemBank.status === "ready" ? 1 : 0)) / 65;
+        var banks = (readyBanks + (itemBank.status === "ready" ? 1 : 0)) / 27;
         var preparation = banks === 1 ? loading.index / max(1, loading.names.length) : 0;
         var hudProgress = hudAssets.ready ? 1 : (hudAssets.names.length ? hudAssets.index / hudAssets.names.length : 0);
         var skinProgress = skinAssets.ready ? 1 : (skinAssets.parts.length ? skinAssets.index / skinAssets.parts.length : 0);
@@ -17523,7 +17519,7 @@ var game = (function() {
                     hudAssets.status === "error" ||
                     skinAssets.status === "error" || weatherAssets.status === "error" ||
                     skyAssets.status === "error" || logoState.status === "error";
-                for (var i = 0; i < 64 && !failed; i++) {
+                for (var i = 0; i < 26 && !failed; i++) {
                     failed = textureBankStatus[i] === "error";
                 }
                 var message = "Loading textures from jsDelivr...";
@@ -18174,7 +18170,15 @@ loadBankScript = function(url, onReady, onError) {
             case "golden-apple-bank.js": incoming = host.minecraftGoldenAppleTextures; break;
             case "hud-bank.js": incoming = host.minecraftHudTextures; break;
             case "logo.js": incoming = host.minecraftLogoData; break;
-            default: incoming = host.minecraftTextureBanks[Number(file.slice(5, 7))];
+            default:
+                var libraryMarker = "/minecraft-26.4/";
+                var libraryIndex = url.indexOf(libraryMarker);
+                if (libraryIndex >= 0) {
+                    var textureKey = url.slice(libraryIndex + libraryMarker.length, -3);
+                    incoming = host.minecraftTextureLibrary && host.minecraftTextureLibrary[textureKey];
+                } else {
+                    incoming = host.minecraftTextureBanks && host.minecraftTextureBanks[file.slice(7, 8)];
+                }
         }
         if (incoming) {
             onReady(incoming);

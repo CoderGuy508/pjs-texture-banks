@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/block/redstone_dust_dot"] = {"width":16,"height":16,"stride":1,"palette":["00000000","fffefefe","ffd9d9d9","ffebebeb"],"data":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABABCAAAAAAAAAAACBCDBBAAAAAAAAAAADDADDBAAAAAAAAABCDBDBAAAAAAAAAABCBACBAAAAAAAAAAAACBABAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","metadata":{"texture":{"mipmap_strategy":"mean"}}};

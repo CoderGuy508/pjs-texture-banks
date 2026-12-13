@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/hud/locator_bar_arrow_down"] = {"width":7,"height":10,"stride":1,"palette":["ff000000","ffffffff","00000000"],"data":"AAAAAAAABBBBBACABBBACCCAAACCCCCCCCCCCCCCCCAAAAAAAABBBBBACABBBACCCAAACC","metadata":{"animation":{"frames":[{"index":0,"time":10},{"index":1,"time":4}],"height":5}}};

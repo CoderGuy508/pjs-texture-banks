@@ -8,9 +8,9 @@
         }
         var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
         var offset = (y * definition.width + x) * definition.stride;
-        var index = alphabet.indexOf(definition.data.charAt(offset));
-        if (definition.stride === 2) {
-            index = index * 64 + alphabet.indexOf(definition.data.charAt(offset + 1));
+        var index = 0;
+        for (var digit = 0; digit < definition.stride; digit++) {
+            index = index * 64 + alphabet.indexOf(definition.data.charAt(offset + digit));
         }
         var value = definition.palette[index];
         if (!value) {

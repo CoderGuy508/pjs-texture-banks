@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/block/pale_oak_door_bottom"] = {"width":16,"height":16,"stride":1,"palette":["ff4a4a4a","ffe7e3e1","ffddcecd","ffb0a4a4","ff5f5f5f","fffffbf8","ffc7b8b8","fffaefee","ff6f6f6f"],"data":"ABBBCCCCCCDEADFGHBHDDDDDDDAGGAFGFBFDCCCCCCEBCEFGFBFDCBCCBCIIIIFGFFBDCBCBHCGGGBHGFHBDBBCHHCCCCHHGFBHDFHCHFCBHCFHGFBHDFFCFFCHFCBFGFBBDFHGFHCFFGBHGCCBDBBGBBIIFGHFGIIIIIIAAIIEEABFGAAAAEAEAAEEAACFGHGGDDDDDDAADGCHGHGCCCCCGGGGGCCHGFCCCCCCCCCCCCBBGCGGDGDDDDDDDGDGG"};

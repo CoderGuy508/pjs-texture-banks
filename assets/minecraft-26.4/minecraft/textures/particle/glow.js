@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/particle/glow"] = {"width":8,"height":8,"stride":1,"palette":["00000000","ffececec","fffcfcfc","ffd0d0d0","fff5f5f5","ffbbbbbb","ffe8e8e8","ffefefef","ffffffff","ffe7e7e7","ffebebeb","ffd1d1d1","ffc3c3c3","ffe4e4e4","ffafafaf","ffdddddd","ffd2d2d2"],"data":"AAABAAAAAAACAAAAAADEFAAAGHIIJKLAAAMNOAAAAAAPAAAAAAAQAAAAAAAAAAAA"};

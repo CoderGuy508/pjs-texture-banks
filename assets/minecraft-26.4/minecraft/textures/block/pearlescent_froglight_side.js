@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/block/pearlescent_froglight_side"] = {"width":16,"height":16,"stride":1,"palette":["ffb08abb","ffc2a4c3","ffd4bfc8","ffe2d3d3","ffefe6e1","ffb796bc","fff9f4f3","fffffefd"],"data":"ABBCBCDECEDECBFABCDECEGEDGDEEDCFCDEGEGGGEGEEGEDBCDGHGGHGEHGEGEGCDEGHGGHGGHGGHGHCDGGHHGHGHHHGHGHDEGGHHHHHHHHHHGHEEHGHHHHHHGHHHGHDEHGHHHGHHGHHGHGDEGHHHHGHHGHHGHGCDGGHHGGHGGHGEGECDEGHGEGGGEGGEGDBCEEHEDGEGEGEDEDBBDEGEDEDEDEEDECFFCDCDCECDCEDCDBFAFFBFBDBCCBFCBFA"};

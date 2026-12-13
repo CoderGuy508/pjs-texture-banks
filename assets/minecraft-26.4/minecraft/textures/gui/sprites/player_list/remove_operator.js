@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/player_list/remove_operator"] = {"width":8,"height":7,"stride":1,"palette":["00000000","fdbdb254","fdf1ebb3","fda59b44","fd8e8534","fd746c24","fd827a2d","fde2d56d","fdd8d08a","fdebe191","fdeee7a8","fdf1e9a9","fde4db8c","fddcd172","fdc7be76","fdece290","fde6d970","fd9ccaee","fd2095f8","fdd9cc66","fdcbbe5d","fdebdf84","fd2195f7","fd0485f4"],"data":"AABBBBAACBDEEDBCCFGCHGFICJKLHMNOPQQRSTUDAVQWXTDAAAVQHDAA"};

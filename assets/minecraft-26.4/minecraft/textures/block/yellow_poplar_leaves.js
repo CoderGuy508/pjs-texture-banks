@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/block/yellow_poplar_leaves"] = {"width":16,"height":16,"stride":1,"palette":["00000000","ffab5925","ffed8f32","ffd17229","ffffc424"],"data":"AABBCDEDAAAACDCDAACBBEABBCABBCAAAEDCAAADCDEEBAAAAEEBBAAACECEBDEEBABDCEAABEEADCCEBDAAEEACDBAAAEEBDDEBAAEDCCAAAABDAECEBBBEEBDAAECBABEEDBDBBDDDECEADBBADCDCADBBDEBCBDBAACCAAAEEBBCEECAAAAAAABCEEBEDEACDAADCADBCEAAEAECCBAEDCDBBBAAADEEBBDBEEABDBDBADBBDDCEBAAABCDDB","metadata":{"texture":{"mipmap_strategy":"dark_cutout"}}};

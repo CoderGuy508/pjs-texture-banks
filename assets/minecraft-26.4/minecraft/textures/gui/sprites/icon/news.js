@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/icon/news"] = {"width":14,"height":14,"stride":1,"palette":["ff4d2628","00000000","ffffffff"],"data":"AAAAAAAAAAAAABACCCCCCCCCCAAAACAAAACAAACACAACAAAACCCCCACAACAAAACAAACACAACAAAACCCCCACAACAAAACAAACACAACCCCCCCCCCACAACAAAAAAAACACAACCCCCCCCCCACAACAAACAAAACAAAACCAACAAAACCAAAACCCCCCCCCCAABAAAAAAAAAAAAB"};

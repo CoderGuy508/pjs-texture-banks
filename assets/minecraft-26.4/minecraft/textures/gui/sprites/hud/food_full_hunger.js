@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/hud/food_full_hunger"] = {"width":9,"height":9,"stride":1,"palette":["00000000","ff5f0d0d","ff2d0202","ffdfb67d","ff748458","ff928458","ff5f6d43","ff805e25","ff946e32","ffad8343","ff403c1b","ffe2c945","ffffeb7e"],"data":"AAAAAAAAAAABCAAAAAABDBEAAAAACBFGEAAAAAHIJGAAAAAAKIIAAAAAAAAALAAAAAAAAAMAAAAAAAAAA"};

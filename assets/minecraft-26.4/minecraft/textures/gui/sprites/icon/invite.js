@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/icon/invite"] = {"width":14,"height":14,"stride":1,"palette":["ff1e1e1f","ffd89d4f","ffffecd1","ffedcc9f","ffe74338"],"data":"AAAAAAAAAAAAAAABBBBBBBBBBBBAABCCCCCCCCCCBAABBCCCCCCCCBBAABDBCCCCCCBDBAABCDBCCCCBDCBAABCCDBCCBDCCBAABCCCDEEDCCCBAABCCCCEECCCCBAABCCCCDDCCCCBAABCCCCCCCCCCBAABCCCCCCCCCCBAABBBBBBBBBBBBAAAAAAAAAAAAAAA"};

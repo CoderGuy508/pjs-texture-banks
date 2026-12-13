@@ -173,12 +173,12 @@
 
     var loadingProgress = function(logoProgress, texturesPreloaded) {
         var readyBanks = 0;
-        for (var i = 0; i < 64; i++) {
+        for (var i = 0; i < 26; i++) {
             if (textureBankStatus[i] === "ready") {
                 readyBanks++;
             }
         }
-        var banks = (readyBanks + (itemBank.status === "ready" ? 1 : 0)) / 65;
+        var banks = (readyBanks + (itemBank.status === "ready" ? 1 : 0)) / 27;
         var preparation = banks === 1 ? loading.index / max(1, loading.names.length) : 0;
         var hudProgress = hudAssets.ready ? 1 : (hudAssets.names.length ? hudAssets.index / hudAssets.names.length : 0);
         var skinProgress = skinAssets.ready ? 1 : (skinAssets.parts.length ? skinAssets.index / skinAssets.parts.length : 0);
@@ -245,7 +245,7 @@
                     hudAssets.status === "error" ||
                     skinAssets.status === "error" || weatherAssets.status === "error" ||
                     skyAssets.status === "error" || logoState.status === "error";
-                for (var i = 0; i < 64 && !failed; i++) {
+                for (var i = 0; i < 26 && !failed; i++) {
                     failed = textureBankStatus[i] === "error";
                 }
                 var message = "Loading textures from jsDelivr...";

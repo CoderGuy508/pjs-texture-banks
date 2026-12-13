@@ -118,7 +118,15 @@ loadBankScript = function(url, onReady, onError) {
             case "golden-apple-bank.js": incoming = host.minecraftGoldenAppleTextures; break;
             case "hud-bank.js": incoming = host.minecraftHudTextures; break;
             case "logo.js": incoming = host.minecraftLogoData; break;
-            default: incoming = host.minecraftTextureBanks[Number(file.slice(5, 7))];
+            default:
+                var libraryMarker = "/minecraft-26.4/";
+                var libraryIndex = url.indexOf(libraryMarker);
+                if (libraryIndex >= 0) {
+                    var textureKey = url.slice(libraryIndex + libraryMarker.length, -3);
+                    incoming = host.minecraftTextureLibrary && host.minecraftTextureLibrary[textureKey];
+                } else {
+                    incoming = host.minecraftTextureBanks && host.minecraftTextureBanks[file.slice(7, 8)];
+                }
         }
         if (incoming) {
             onReady(incoming);

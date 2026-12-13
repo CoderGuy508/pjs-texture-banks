@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/container/loom/pattern"] = {"width":14,"height":14,"stride":1,"palette":["ffe0ca9f","ffa09172","ff544c3b","ff211d17","ff51493a","ff6b614c"],"data":"AAAAAAAAAAAAABABBBBBBBBBBBBCABBBDDDDEBBBBCABBBDEEEFBBBBCABBBDEEEFBBBBCABBBDEEEFBBBBCABBBDEEEFBBBBCABBBDEEEFBBBBCABBBDEEEFBBBBCABBBDEEEFBBBBCABBBDEEEFBBBBCABBBEFFFFBBBBCABBBBBBBBBBBBCBCCCCCCCCCCCCC"};

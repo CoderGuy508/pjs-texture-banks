@@ -1,9 +1,5 @@
     var textureBankNumber = function(name) {
-        var total = 0;
-        for (var i = 0; i < name.length; i++) {
-            total += name.charCodeAt(i);
-        }
-        return total % 64;
+        return max(0, name.toLowerCase().charCodeAt(0) - 97);
     };
 
     var requestTextureBankNumber = function(bank) {
@@ -15,7 +11,7 @@
             return;
         }
         textureBankStatus[bank] = "loading";
-        var file = "bank-" + (bank < 10 ? "0" : "") + bank + ".js";
+        var file = "blocks-" + String.fromCharCode(97 + bank) + ".js";
         try {
             loadBankScript(textureBankUrl + file, function(incoming) {
                 if (!incoming) {
@@ -415,7 +411,7 @@
     var updateTexturePreload = function() {
         var active = itemBank.status === "loading" ? 1 : 0;
         var ready = 0;
-        for (var i = 0; i < 64; i++) {
+        for (var i = 0; i < 26; i++) {
             if (textureBankStatus[i] === "loading") {
                 active++;
             } else if (textureBankStatus[i] === "ready") {
@@ -426,13 +422,13 @@
             requestItemBank();
             active++;
         }
-        for (var bank = 0; bank < 64 && active < 4; bank++) {
+        for (var bank = 0; bank < 26 && active < 4; bank++) {
             if (textureBankStatus[bank] !== "ready" && textureBankStatus[bank] !== "loading" && (!textureBankRetryAt[bank] || millis() >= textureBankRetryAt[bank])) {
                 requestTextureBankNumber(bank);
                 active++;
             }
         }
-        if (!stairIconsQueued && ready === 64 && itemBank.status === "ready") {
+        if (!stairIconsQueued && ready === 26 && itemBank.status === "ready") {
             var stairs = Object.keys(stairIconTextures);
             for (var stair = 0; stair < stairs.length; stair++) {
                 requestTexture(stairs[stair]);
@@ -452,7 +448,7 @@
         updateSkinAssets();
         updateWeatherAssets();
         updateSkyAssets();
-        return ready === 64 && itemBank.status === "ready" && chestBank.status === "ready" &&
+        return ready === 26 && itemBank.status === "ready" && chestBank.status === "ready" &&
             glintBank.status === "ready" && goldenAppleBank.status === "ready" &&
             cowAssets.status === "ready" && pigAssets.status === "ready" && sheepAssets.status === "ready" &&
             !!tooltipFont.glyphs && shieldAssets.ready && hudAssets.ready && skinAssets.ready &&

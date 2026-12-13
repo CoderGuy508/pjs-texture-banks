@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/recipe_book/page_backward"] = {"width":12,"height":17,"stride":1,"palette":["00000000","ff000000","ffffffff","ff8b8b8b","ff373737"],"data":"AAAAAAAAABBBAAAAAAAABCCBAAAAAAABCCDBAAAAAABCCDDBAAAAABCCDDDBAAAABCCDDDDBAAABCCDDDDDBAABCCDDDDDDBABDDDDDDDDDBABBEEDDDDDDBAABBEEDDDDDBAAABBEEDDDDBAAAABBEEDDDBAAAAABBEEDDBAAAAAABBEEDBAAAAAAABBEEBAAAAAAAABBBB"};

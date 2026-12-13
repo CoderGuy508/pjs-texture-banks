@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/recipe_book/page_forward_highlighted"] = {"width":12,"height":17,"stride":1,"palette":["ff00073e","00000000","ffffffff","ff8892c9","ff343e75"],"data":"AAABBBBBBBBBACCABBBBBBBBACCCABBBBBBBACDCCABBBBBBACDDCCABBBBBACDDDCCABBBBACDDDDCCABBBACDDDDDCCABBACDDDDDDEEABACDDDDDEEAABADDDDDEEAABBADDDDEEAABBBADDDEEAABBBBADDEEAABBBBBADEEAABBBBBBAEEAABBBBBBBAAAABBBBBBBB"};

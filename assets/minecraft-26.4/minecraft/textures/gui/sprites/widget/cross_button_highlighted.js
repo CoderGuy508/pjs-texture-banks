@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/widget/cross_button_highlighted"] = {"width":14,"height":14,"stride":1,"palette":["ffffffff","ffbac4ff","ff7b85b8","ff808bbc","ff57619d","ffededf2"],"data":"AAAAAAAAAAAAAAABBBBBBBBBBBCAABDDDDDDDDDDEAABDFFDDDDFFDEAABDFFFDDFFFDEAABDDFFFFFFDDEAABDDDFFFFDDDEAABDDDFFFFDDDEAABDDFFFFFFDDEAABDFFFDDFFFDEAABDFFDDDDFFDEAABDDDDDDDDDDEAACEEEEEEEEEEEAAAAAAAAAAAAAAA"};

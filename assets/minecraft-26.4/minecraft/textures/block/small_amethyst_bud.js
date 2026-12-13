@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/block/small_amethyst_bud"] = {"width":16,"height":16,"stride":1,"palette":["00000000","ff8d6acc","ffb38ef3","ff7a5bb5","ff64479e"],"data":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAABCDAAAAAAAAAACCDEBDCCAAAAAAABCDEEDEDCDAAAAAAEBEEDBEEBEAAA","metadata":{"texture":{"mipmap_strategy":"strict_cutout"}}};

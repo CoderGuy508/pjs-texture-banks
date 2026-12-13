@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/block/red_poplar_leaves"] = {"width":16,"height":16,"stride":1,"palette":["00000000","ff691f23","ffac3021","ff8a2929","ffd43c2f"],"data":"AABBCDEDAAAACDCDAACBBEABBCABBCAAAEDCAAADCDEEBAAAAEEBBAAACECEBDEEBABDCEAABEEADCCEBDAAEEACDBAAAEEBDDEBAAEDCCAAAABDAECEBBBEEBDAAECBABEEDBDBBDDDECEADBBADCDCADBBDEBCBDBAACCAAAEEBBCEECAAAAAAABCEEBEDEACDAADCADBCEAAEAECCBAEDCDBBBAAADEEBBDBEEABDBDBADBBDDCEBAAABCDDB","metadata":{"texture":{"mipmap_strategy":"dark_cutout"}}};

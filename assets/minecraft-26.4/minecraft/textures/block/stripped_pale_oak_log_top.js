@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/block/stripped_pale_oak_log_top"] = {"width":16,"height":16,"stride":1,"palette":["fffffbf8","fff0e7e5","fff8f0f0","fffaefee","ffe7e3e1","ffc7b8b8","ffd2c6c7","ffddcecd"],"data":"AAABCCBCCAAACAACADDDDEDEAEEDDDDAADFFGGHGHHHHGGAABDFAADDDDEDDDGDCCEGDEEEEEEEEDHEACDHDEGGHHGGEDGEABEGEEFEEEEGEEGDACEHDEGEHHEHEDHECCEHDEGEHGEGEDGECAEHDEGEEEEHEEGEBAEGDEGGFGHHEDHECAEHDEEEEEEEEDGECCDHDDEDDDDDADGEBADHGHGGGGGGGGGDAADDDEEDEEAEEDDDACAACAAACCBCCBAAA"};

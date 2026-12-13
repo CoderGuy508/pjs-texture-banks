@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/icon/search"] = {"width":12,"height":12,"stride":1,"palette":["00010101","ffc6c6c6","ff20bad5","ff1f82a7","ff206384","ffffffff","ff543823","ff8b8b8b","ff000000","ff9e5a33","ffaf7246"],"data":"AAAAAABBBBAAAAAAABCCDEBAAAAABCFFCDEBAAAABCFFCDDBAAAABDCCDDDFAAAABEDDDDDFAAAGHBEDDDFIAAGHFHBBFFIAAGJKHIIIIIAAGJKJIAAAAAAAIGJIAAAAAAAAAIIAAAAAAAAA"};

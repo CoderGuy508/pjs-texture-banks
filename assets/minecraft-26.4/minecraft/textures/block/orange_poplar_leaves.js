@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/block/orange_poplar_leaves"] = {"width":16,"height":16,"stride":1,"palette":["00000000","ff8b3d1b","ffd45b15","ffb34914","ffed7d1a"],"data":"AABBCDEDAAAACDCDAACBBEABBCABBCAAAEDCAAADCDEEBAAAAEEBBAAACECEBDEEBABDCEAABEEADCCEBDAAEEACDBAAAEEBDDEBAAEDCCAAAABDAECEBBBEEBDAAECBABEEDBDBBDDDECEADBBADCDCADBBDEBCBDBAACCAAAEEBBCEECAAAAAAABCEEBEDEACDAADCADBCEAAEAECCBAEDCDBBBAAADEEBBDBEEABDBDBADBBDDCEBAAABCDDB","metadata":{"texture":{"mipmap_strategy":"dark_cutout"}}};

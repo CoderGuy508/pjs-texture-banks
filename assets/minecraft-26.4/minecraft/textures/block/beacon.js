@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/block/beacon"] = {"width":16,"height":16,"stride":1,"palette":["ffffffff","ff2bb9b0","ff2bcbc0","ffccecf0","ff49d5cc","ff6fe3dc","ff9cf2ed","ffc4fffe","ffd6fffe","ffeeffff"],"data":"AAAAAAAAAAAAAAAAABBBBBCCCCCCBBBDABBCCCCEECCCCBBDABCCEEEFEEEECCBDACCEEEFFFFEEECCDACCEEFGHHGFEECCDABCEFGHIIHGFECCDABEEFHIJJIHFFECDACEFFHIJJIHFEEBDACCEFGHIIHGFECCDACCEEFGHHGFEECCDACCEEEFFFFEEECBDABCCEEEEFEEECCBDABCCCCCEECCCCCBDABBBBBCCCCBBBBBDDDDDDDDDDDDDDDDD"};

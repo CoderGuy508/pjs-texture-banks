@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/block/iron_block"] = {"width":16,"height":16,"stride":1,"palette":["ffd1cfcf","ffc1c1c1","fff2f2f2","ffececec","ffeaeaea","ffe6e6e6","ffb9b9b9","ffb1b0b0","ffdcdcdc","ffe0e0e0","ffd6d6d6"],"data":"ABBAAAAAAAABBBBABCCCCCDDDEFFFFFBBFFFFFFFFFFFFFFGHIIIIIIIJJJKKKKHBCCCCCCDDDFFFFFGBFFFFFFFFFFFFFFGHIIIIIJJJJKKKKKHBCCDDDDDFFFFFFFGBFFFFFFFFFFFFFFGHIIIIIIIIJJJKKKHBCCCCCCDDDDFFFFGBFFFFFFFFFFFFFFGHIIIIIIJJJJKKKKHBCCCCDDDDFFFFFFGBFFFFFFFFFFFFFFGBBBBBBBGGBGGGGGG"};

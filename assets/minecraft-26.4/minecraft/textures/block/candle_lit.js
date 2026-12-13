@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/block/candle_lit"] = {"width":16,"height":16,"stride":1,"palette":["00000000","ff211c17","fffff6e7","fffffffc","ffffeccb","fffffced","fffee3b5","fffff6cf","fffadaa3","fffef0b3","ffe6b98c"],"data":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAACDAAAAAAAAAAAAAADCAAAAAAAAAAAAAAEFAAAAAAAAAAAAAAGHAAAAAAAAAAAAAAIJAAAAAAAAAAAAAAIJAAAAAAAAAAAAAAKIAAAAAAAAAAAAAAKKAAAAAAAAAAAAAAKKAAAAAAAAAAAAAAKKAAAAAAAAAAAAAA"};

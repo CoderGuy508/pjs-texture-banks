@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/block/mangrove_roots_side"] = {"width":16,"height":16,"stride":1,"palette":["00000000","ff3c2f23","ff4e3f27","ff443522","ff5a482c"],"data":"ABBAACADCAACAECBACEABDADEADEAEEAAEEEBAAEEACEACEAAAECDAAECAEEADCAAACDAAAEBAECABDAAADDAABCAACCADBAAADCAACCAADDABBAAACCAAEDAADBABDAAAECACEDAABBADDCAAEDAEEBAADCAACEABEDAEEAAACECAEEACEBACEAAACEEAEEAEEAADDAAAACCADCACCAABDAAAADCAADABCAABBAAAABDAADABBAADBBAAABDABC","metadata":{"texture":{"mipmap_strategy":"dark_cutout"}}};

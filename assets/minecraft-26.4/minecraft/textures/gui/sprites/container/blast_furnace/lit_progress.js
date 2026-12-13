@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/container/blast_furnace/lit_progress"] = {"width":14,"height":14,"stride":1,"palette":["ffc6c6c6","ffd84c45","ffffb600","ff8b8b8b","ffffff1f","ffffffff"],"data":"ABAAAAAAAAABAAACBAAABAAABCDAAACAAACAAACADAABEDAAEBAAEBAAACEDAAACAAECAAAEFDAABCDAFEDABECDAAECDACEBACFBDABFEDABECDEFDAACEBDAAFEDFFCAACFDDACFEDBFEDAEFDAAEFBDAFFDAEFEAAFFDACFCDACFFDACFCAADDDAADDDAADDD"};

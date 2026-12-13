@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/pause_menu/bug"] = {"width":13,"height":13,"stride":1,"palette":["00000000","ff0b191e","ff2d4046","ff66070d","ffe2011d","ff930b20","ffff6e7d","ff330003"],"data":"AAABBCACBBAAAAAAAACACAAAAAAAAAACBCAAAAAACBADEEFDABCAACBAEGGEFABCAACBHDDDDDHBCAAAADEEFEFFAAACBBEGGEGEDBBCCBAEGGEGEDABCAAADEEFEFDAAAACBHDFDFDHBCAACBAHHHHHABCAACBAAAAAAABCA"};

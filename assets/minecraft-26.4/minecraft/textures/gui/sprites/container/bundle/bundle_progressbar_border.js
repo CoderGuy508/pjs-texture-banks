@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/gui/sprites/container/bundle/bundle_progressbar_border"] = {"width":12,"height":12,"stride":1,"palette":["00000000","ff373737"],"data":"ABBBBBBBBBBABBAAAAAAAABBBAAAAAAAAAABBAAAAAAAAAABBAAAAAAAAAABBAAAAAAAAAABBAAAAAAAAAABBAAAAAAAAAABBAAAAAAAAAABBAAAAAAAAAABBBAAAAAAAABBABBBBBBBBBBA","metadata":{"gui":{"scaling":{"type":"nine_slice","width":12,"height":12,"border":2}}}};

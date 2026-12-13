@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/block/dark_oak_leaves"] = {"width":16,"height":16,"stride":1,"palette":["ff706d70","00000000","ffb7b9b7","ff989998","ff7d7b7d"],"data":"AABCBDDBDCECBBCEDBBBAAEDBCDCBCDCBBDDBDDECBCBBCCCBCEAABCDCABBBBCBCDCDBBDCBBABDDBBCCCBBCEAAABAAEDBDDBACDCDBDDBDDECEAABCCCBAAECBCEDCDBAACDDBDCDCADECBBBAAAEDBCCCACDBDDBABDDECBCAAACDEAABBBCDCBDDABBEDDBDDBBCBAAECBDDCBCEAABBABDCEDCCBCDCDBBDDBBCDCBDBCCCBBAAEDBBCBD","metadata":{"texture":{"mipmap_strategy":"dark_cutout"}}};

@@ -1,0 +1,2 @@
+window.minecraftTextureLibrary = window.minecraftTextureLibrary || {};
+window.minecraftTextureLibrary["minecraft/textures/item/wind_charge"] = {"width":16,"height":16,"stride":1,"palette":["00000000","ff96a3b9","ffd3dbff","ffebefff","ffd7dbe5","ffc7cbd4","ffb7bbc4","ffe0e6ff","ffabb1bb","ffbdc9ff","ff8494af"],"data":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBAAAAAAAAAACDEEFGBAAAAAAAAABCDHEFIDCAAAAAJKIEFFFEDHKAAAAACKGFEEDHGIKJAAAAHDGGFFFGIBHCAAAAACDHEFGIEHCAAAAAAAKIGGFECJAAAAAAAAJBIGIIKAAAAAAAAAACCJBKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"};
