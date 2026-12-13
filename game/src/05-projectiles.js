@@ -281,7 +281,7 @@
         }
         for (var i = 0; i < entities.length; i++) {
             var target = entities[i];
-            if (!target.living || target.remove || target.health <= 0) {
+            if (target.remove || !(target instanceof PrimedTnt) && (!target.living || target.health <= 0)) {
                 continue;
             }
             var dx = target.x + target.w / 2 - cx;
@@ -292,7 +292,8 @@
                 continue;
             }
             var eyeHeight = target.sneaking ? 1.27 : target.eyeHeight || 1.62;
-            var eyeY = feetY - min(target.h, eyeHeight * tileSize);
+            var eyeY = target instanceof PrimedTnt ? target.y + target.h / 2 :
+                feetY - min(target.h, eyeHeight * tileSize);
             var eyeDy = eyeY - cy;
             var directionLength = sqrt(dx * dx + eyeDy * eyeDy);
             if (directionLength < 0.00001) {

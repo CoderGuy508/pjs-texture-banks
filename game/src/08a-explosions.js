@@ -161,6 +161,14 @@
                 strength -= 0.225;
             }
         }
+        var keys = Object.keys(affected);
+        for (var primingIndex = 0; primingIndex < keys.length; primingIndex++) {
+            var primingPosition = affected[keys[primingIndex]];
+            var primingType = blockTypes[blockAt(primingPosition.x, primingPosition.y)];
+            if (primingType && primingType.tnt) {
+                primeTnt(primingPosition.x, primingPosition.y, 10 + floor(random(20)), this.source);
+            }
+        }
         var victims = entities.slice();
         for (var i = 0; i < victims.length; i++) {
             var entity = victims[i];
@@ -196,7 +204,6 @@
                 }
             }
         }
-        var keys = Object.keys(affected);
         for (var blockIndex = 0; blockIndex < keys.length; blockIndex++) {
             var position = affected[keys[blockIndex]];
             var blockId = blockAt(position.x, position.y);
@@ -204,9 +211,7 @@
             if (!block || blockId === 0 || isWater(blockId) || isLava(blockId)) {
                 continue;
             }
-            if (block.tnt) {
-                primeTnt(position.x, position.y, 10 + floor(random(20)), this.source);
-            } else {
+            if (!block.tnt) {
                 var drops = explosionBlockDrops(blockId, blockStates[blockKey(position.x, position.y)]);
                 if (!breakBlock(position.x, position.y)) {
                     continue;

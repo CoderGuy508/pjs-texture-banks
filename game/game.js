@@ -6711,7 +6711,7 @@ var game = (function() {
         }
         for (var i = 0; i < entities.length; i++) {
             var target = entities[i];
-            if (!target.living || target.remove || target.health <= 0) {
+            if (target.remove || !(target instanceof PrimedTnt) && (!target.living || target.health <= 0)) {
                 continue;
             }
             var dx = target.x + target.w / 2 - cx;
@@ -6722,7 +6722,8 @@ var game = (function() {
                 continue;
             }
             var eyeHeight = target.sneaking ? 1.27 : target.eyeHeight || 1.62;
-            var eyeY = feetY - min(target.h, eyeHeight * tileSize);
+            var eyeY = target instanceof PrimedTnt ? target.y + target.h / 2 :
+                feetY - min(target.h, eyeHeight * tileSize);
             var eyeDy = eyeY - cy;
             var directionLength = sqrt(dx * dx + eyeDy * eyeDy);
             if (directionLength < 0.00001) {
@@ -10988,6 +10989,14 @@ var game = (function() {
                 strength -= 0.225;
             }
         }
+        var keys = Object.keys(affected);
+        for (var primingIndex = 0; primingIndex < keys.length; primingIndex++) {
+            var primingPosition = affected[keys[primingIndex]];
+            var primingType = blockTypes[blockAt(primingPosition.x, primingPosition.y)];
+            if (primingType && primingType.tnt) {
+                primeTnt(primingPosition.x, primingPosition.y, 10 + floor(random(20)), this.source);
+            }
+        }
         var victims = entities.slice();
         for (var i = 0; i < victims.length; i++) {
             var entity = victims[i];
@@ -11023,7 +11032,6 @@ var game = (function() {
                 }
             }
         }
-        var keys = Object.keys(affected);
         for (var blockIndex = 0; blockIndex < keys.length; blockIndex++) {
             var position = affected[keys[blockIndex]];
             var blockId = blockAt(position.x, position.y);
@@ -11031,9 +11039,7 @@ var game = (function() {
             if (!block || blockId === 0 || isWater(blockId) || isLava(blockId)) {
                 continue;
             }
-            if (block.tnt) {
-                primeTnt(position.x, position.y, 10 + floor(random(20)), this.source);
-            } else {
+            if (!block.tnt) {
                 var drops = explosionBlockDrops(blockId, blockStates[blockKey(position.x, position.y)]);
                 if (!breakBlock(position.x, position.y)) {
                     continue;
