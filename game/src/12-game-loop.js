@@ -158,7 +158,76 @@
         }
     };
 
+    var renderWorldLoading = function() {
+        background(30, 30, 30);
+        noStroke();
+        var progress = constrain(worldMenu.loadingProgress, 0, 1);
+        var gridSize = 35;
+        var cell = max(2, floor(min(width, height) / 115));
+        var size = gridSize * cell;
+        var left = floor((width - size) / 2);
+        var top = floor(height * 0.48 - size / 2);
+        drawGuiText(floor(progress * 100) + "%", width / 2, top - 23, 2, "center", 255, 255, 255, true);
+        for (var row = 0; row < gridSize; row++) {
+            for (var column = 0; column < gridSize; column++) {
+                var dx = abs(column - 17);
+                var dy = abs(row - 17);
+                var distance = max(dx, dy) / 17;
+                var variation = ((column * 19 + row * 29 + column * row * 3) % 23) / 115;
+                var stage = progress * 1.8 - distance * 0.85 - variation;
+                if (progress === 1) {
+                    stage = 1;
+                }
+                if (stage < -0.08) {
+                    fill(38, 38, 38);
+                } else if (stage < 0.14) {
+                    fill(80, 66, 95);
+                } else if (stage < 0.34) {
+                    fill(69, 107, 118);
+                } else if (stage < 0.53) {
+                    fill(94, 146, 112);
+                } else if (stage < 0.78) {
+                    fill(163, 180, 160);
+                } else {
+                    fill(230, 230, 230);
+                }
+                rect(left + column * cell, top + row * cell, cell, cell);
+            }
+        }
+        var message = "Preparing spawn area...";
+        if (worldMenu.loadingStage === "terrain") {
+            message = "Generating world...";
+        } else if (worldMenu.loadingStage === "saving") {
+            message = "Saving world...";
+        } else if (worldMenu.loadingStage === "lighting") {
+            message = "Calculating light...";
+        } else if (worldMenu.loadingStage === "reading") {
+            message = "Loading world...";
+        }
+        drawGuiText(message, width / 2, top + size + 15, 1, "center", 220, 220, 220, true);
+        prepareGalacticGlyphs();
+        if (galacticGlyphs) {
+            var words = ["earth", "grow", "light", "sphere", "enchant", "elemental", "water", "fire"];
+            var phase = floor((millis() - worldMenu.loadingStarted) / 500);
+            var phrase = words[phase % words.length] + " " + words[(phase + 3) % words.length] + " " + words[(phase + 6) % words.length];
+            var cursor = floor((width - galacticWidth(phrase)) / 2);
+            fill(136, 127, 157);
+            for (var i = 0; i < phrase.length; i++) {
+                var glyph = galacticGlyphs[phrase.charAt(i)];
+                for (var j = 0; j < glyph.pixels.length; j++) {
+                    var point = glyph.pixels[j];
+                    rect(cursor + point[0], top + size + 34 + point[1], 1, 1);
+                }
+                cursor += glyph.advance;
+            }
+        }
+    };
+
     var renderHome = function() {
+        if (worldMenu.generating) {
+            renderWorldLoading();
+            return;
+        }
         background(57, 40, 29);
         if (textures.dirt) {
             for (var y = 0; y < height; y += 32) {
@@ -317,8 +386,10 @@
         }
         if (worldMenu.generating) {
             updateNewWorld();
-            renderHome();
-            return;
+            if (worldMenu.generating || scene === "home") {
+                renderHome();
+                return;
+            }
         }
         diagnosticPhase = "updating light";
         updateLighting();

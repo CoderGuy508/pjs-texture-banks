@@ -9,7 +9,11 @@
         busy: false,
         error: "",
         lastSaveTick: 0,
-        generating: false
+        generating: false,
+        loadingStage: "",
+        loadingProgress: 0,
+        loadingStarted: 0,
+        loadingComplete: 0
     };
 
     var refreshWorlds = function() {
@@ -73,10 +77,18 @@
             return;
         }
         var chosen = worldMenu.worlds[worldMenu.selected];
+        worldMenu.generating = true;
+        worldMenu.screen = "generating";
+        worldMenu.loadingStage = "reading";
+        worldMenu.loadingProgress = 0;
+        worldMenu.loadingStarted = millis();
+        worldMenu.loadingComplete = 0;
         worldMenu.busy = true;
         worldStorage.read(chosen.id, function(error, record) {
             worldMenu.busy = false;
             if (error || !record) {
+                worldMenu.generating = false;
+                worldMenu.screen = "worlds";
                 worldMenu.error = error || "World could not be found.";
                 return;
             }
@@ -86,8 +98,10 @@
                 worldMenu.currentName = record.name;
                 worldMenu.lastSaveTick = simulationTicks;
                 worldMenu.error = "";
-                startGame();
+                worldMenu.loadingStage = "lighting";
             } catch (exception) {
+                worldMenu.generating = false;
+                worldMenu.screen = "worlds";
                 worldMenu.error = "Could not load world: " + exception.message;
             }
         });
@@ -189,26 +203,76 @@
         hasPlayed = false;
         worldMenu.generating = true;
         worldMenu.screen = "generating";
+        worldMenu.loadingStage = "terrain";
+        worldMenu.loadingProgress = 0;
+        worldMenu.loadingStarted = millis();
+        worldMenu.loadingComplete = 0;
         worldMenu.error = "";
     };
 
     var updateNewWorld = function() {
-        if (!worldMenu.generating || !createWorld()) {
+        if (!worldMenu.generating) {
             return;
         }
-        scheduleGeneratedWater(worldMinX, worldMaxX);
-        player = new Player(6 * tileSize, (terrainSurface(6) - 3) * tileSize);
-        entities.push(player);
-        stockStartingInventory();
-        hasPlayed = true;
-        worldMenu.generating = false;
-        saveCurrentWorld(function(error) {
-            if (error) {
-                worldMenu.screen = "create";
-            } else {
+        if (worldMenu.loadingStage === "terrain") {
+            var complete = createWorld();
+            var columns = max(1, generationMaxX - generationMinX + 1);
+            var terrain = constrain((generationColumn - generationMinX) / columns, 0, 1);
+            var trees = constrain((decorationColumn - generationMinX + maxTreeSpread) / (columns + maxTreeSpread * 2), 0, 1);
+            var plants = constrain((plantColumn - generationMinX) / columns, 0, 1);
+            worldMenu.loadingProgress = max(worldMenu.loadingProgress, (terrain * 0.6 + trees * 0.25 + plants * 0.15) * 0.65);
+            if (!complete) {
+                return;
+            }
+            scheduleGeneratedWater(worldMinX, worldMaxX);
+            player = new Player(6 * tileSize, (terrainSurface(6) - 3) * tileSize);
+            entities.push(player);
+            stockStartingInventory();
+            hasPlayed = true;
+            worldMenu.loadingStage = "saving";
+            worldMenu.loadingProgress = max(worldMenu.loadingProgress, 0.66);
+            saveCurrentWorld(function(error) {
+                if (error) {
+                    worldMenu.generating = false;
+                    worldMenu.screen = "create";
+                } else {
+                    worldMenu.loadingStage = "lighting";
+                }
+            });
+            return;
+        }
+        if (worldMenu.loadingStage === "reading" || worldMenu.loadingStage === "saving") {
+            return;
+        }
+        if (worldMenu.loadingStage === "lighting") {
+            updateLighting();
+            var work = lighting.pending;
+            var lightProgress = 0;
+            if (work) {
+                var span = max(1, work.maxX - work.minX + 1);
+                lightProgress = constrain((work.column - work.minX) / span, 0, 1) * 0.55;
+                if (work.column > work.maxX) {
+                    var pending = max(1, work.skyQueue.length + work.blockQueue.length);
+                    lightProgress = 0.55 + 0.4 * constrain((work.skyHead + work.blockHead) / pending, 0, 1);
+                }
+            } else if (lighting.sky && !lighting.dirty) {
+                lightProgress = 1;
+            }
+            worldMenu.loadingProgress = max(worldMenu.loadingProgress, 0.68 + lightProgress * 0.32);
+            if (lightProgress === 1) {
+                worldMenu.loadingStage = "ready";
+                worldMenu.loadingProgress = 1;
+                worldMenu.loadingComplete = millis();
+            }
+            return;
+        }
+        if (worldMenu.loadingStage === "ready") {
+            worldRenderer.warmSection();
+            if (millis() - worldMenu.loadingStarted >= 1800 && millis() - worldMenu.loadingComplete >= 250) {
+                worldMenu.generating = false;
                 startGame();
             }
-        });
+        }
     };
 
     var worldMenuButton = function(index, total) {
