@@ -19,13 +19,13 @@
     var worldSnapshot = function() {
         var savedChunks = {};
         var chunkKeys = Object.keys(chunks);
-        for (var chunkIndex = 0; chunkIndex < chunkKeys.length; chunkIndex++) {
-            var chunkKey = chunkKeys[chunkIndex];
+        for (var i = 0; i < chunkKeys.length; i++) {
+            var chunkKey = chunkKeys[i];
             var chunk = chunks[chunkKey];
             var savedChunk = {x: chunk.x, subchunks: {}};
             var sectionKeys = Object.keys(chunk.subchunks);
-            for (var sectionIndex = 0; sectionIndex < sectionKeys.length; sectionIndex++) {
-                var sectionKey = sectionKeys[sectionIndex];
+            for (var j = 0; j < sectionKeys.length; j++) {
+                var sectionKey = sectionKeys[j];
                 var section = chunk.subchunks[sectionKey];
                 savedChunk.subchunks[sectionKey] = {
                     y: section.y,
@@ -49,6 +49,7 @@
             generationColumn: generationColumn,
             decorationColumn: decorationColumn,
             plantColumn: plantColumn,
+
             chunks: savedChunks,
             chunkEdits: chunkEdits,
             sleepingEntities: sleepingEntities,
@@ -59,8 +60,10 @@
             blockEntities: blockEntities,
             blockRevisions: blockRevisions,
             biomeOverrides: biomeOverrides,
+
             entities: entities,
             player: player,
+
             hotbar: hotbar,
             inventory: inventory,
             armor: armor,
@@ -76,6 +79,7 @@
             inventoryPage: inventoryPage,
             selectedSlot: selectedSlot,
             enchantingSeed: enchantingSeed,
+
             worldClock: worldClock,
             weather: weather,
             bedRespawn: bedRespawn,
@@ -83,6 +87,7 @@
             simulationTicks: simulationTicks,
             windChargeCooldownUntil: windChargeCooldownUntil,
             savedMillis: millis(),
+
             neighborQueue: neighborQueue,
             waterQueue: waterQueue,
             waterQueueHead: waterQueueHead,
@@ -152,6 +157,7 @@
         generationColumn = data.generationColumn;
         decorationColumn = data.decorationColumn;
         plantColumn = data.plantColumn;
+
         chunks = data.chunks;
         chunkEdits = data.chunkEdits;
         sleepingEntities = data.sleepingEntities;
@@ -162,8 +168,10 @@
         blockEntities = data.blockEntities;
         blockRevisions = data.blockRevisions;
         biomeOverrides = data.biomeOverrides;
+
         entities = data.entities;
         player = data.player;
+
         hotbar = data.hotbar;
         inventory = data.inventory;
         armor = data.armor;
@@ -174,12 +182,14 @@
         inventoryPage = data.inventoryPage;
         selectedSlot = data.selectedSlot;
         enchantingSeed = data.enchantingSeed;
+
         worldClock = data.worldClock;
         weather = data.weather;
         bedRespawn = data.bedRespawn;
         sleepState = data.sleepState;
         simulationTicks = data.simulationTicks;
         windChargeCooldownUntil = data.windChargeCooldownUntil || 0;
+
         neighborQueue = data.neighborQueue;
         waterQueue = data.waterQueue;
         waterQueueHead = data.waterQueueHead;

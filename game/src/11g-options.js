@@ -1,12 +1,18 @@
-    var settings = {
-        bindings: {left: 65, right: 68, jump: 32, sneak: 83, sprint: 16, inventory: 69, drop: 81, offhand: 70},
-        biomeBlend: biomeBlendRadius,
-        fov: 70,
-        renderDistance: 8
+    var defaultBindings = {
+        left: 65, right: 68, jump: 32, sneak: 83, sprint: 16, inventory: 69, drop: 81, offhand: 70,
+        hotbar1: 49, hotbar2: 50, hotbar3: 51, hotbar4: 52, hotbar5: 53,
+        hotbar6: 54, hotbar7: 55, hotbar8: 56, hotbar9: 57, debug: 114
     };
-    var defaultBindings = {left: 65, right: 68, jump: 32, sneak: 83, sprint: 16, inventory: 69, drop: 81, offhand: 70};
-    var bindingNames = ["left", "right", "jump", "sneak", "sprint", "inventory", "drop", "offhand"];
-    var bindingLabels = ["Move Left", "Move Right", "Jump", "Sneak", "Sprint", "Inventory", "Drop Item", "Swap Offhand"];
+    var bindingNames = ["left", "right", "jump", "sneak", "sprint", "inventory", "drop", "offhand",
+        "hotbar1", "hotbar2", "hotbar3", "hotbar4", "hotbar5", "hotbar6", "hotbar7", "hotbar8", "hotbar9", "debug"];
+    var bindingLabels = ["Move Left", "Move Right", "Jump", "Sneak", "Sprint", "Inventory", "Drop Item", "Swap Offhand",
+        "Hotbar Slot 1", "Hotbar Slot 2", "Hotbar Slot 3", "Hotbar Slot 4", "Hotbar Slot 5", "Hotbar Slot 6",
+        "Hotbar Slot 7", "Hotbar Slot 8", "Hotbar Slot 9", "Debug Screen"];
+    var settings = {bindings: {}, biomeBlend: biomeBlendRadius, fov: 70, renderDistance: 8, particles: 0, showFps: true, guiScale: 0, brightness: 0};
+    for (var bindingIndex = 0; bindingIndex < bindingNames.length; bindingIndex++) {
+        var bindingName = bindingNames[bindingIndex];
+        settings.bindings[bindingName] = defaultBindings[bindingName];
+    }
     var menuState = {open: false, page: "pause", parent: "pause", listening: null, offset: 0, error: ""};
 
     var saveSettings = function() {
@@ -35,6 +41,18 @@
                         settings.bindings[name] = code;
                     }
                 }
+            }
+            if (data && typeof data.guiScale === "number") {
+                settings.guiScale = constrain(floor(data.guiScale), 0, 2);
+            }
+            if (data && typeof data.brightness === "number") {
+                settings.brightness = constrain(floor(data.brightness), 0, 100);
+            }
+            if (data && typeof data.particles === "number") {
+                settings.particles = constrain(floor(data.particles), 0, 2);
+            }
+            if (data && typeof data.showFps === "boolean") {
+                settings.showFps = data.showFps;
             }
             if (data && typeof data.fov === "number") {
                 settings.fov = constrain(floor(data.fov), 50, 110);
@@ -76,6 +94,9 @@
         if (code === 32) {
             return "Space";
         }
+        if (code >= 112 && code <= 123) {
+            return "F" + (code - 111);
+        }
         if (code >= 65 && code <= 90 || code >= 48 && code <= 57) {
             return String.fromCharCode(code);
         }
@@ -106,6 +127,22 @@
         var w = count === 2 ? (full - 4) / 2 : full;
         return {x: floor((width - full) / 2 + index * (w + 4)), y: y, w: w, h: 20};
     };
+    var bindingButton = function(row, reset) {
+        return {x: floor(width / 2 + (reset ? 108 : 5)), y: 65 + row * 27, w: reset ? 44 : 98, h: 20};
+    };
+    var sliderValue = function(button, minimum, maximum) {
+        var position = constrain((inputX() - button.x - 4) / (button.w - 8), 0, 1);
+        return round(minimum + position * (maximum - minimum));
+    };
+    var drawSettingsSlider = function(button, label, value, minimum, maximum) {
+        var hovered = mouseX >= button.x && mouseX < button.x + button.w && mouseY >= button.y && mouseY < button.y + button.h;
+        var track = hudAssets.images[hovered ? "slider_highlighted" : "slider"];
+        var handle = hudAssets.images[hovered ? "slider_handle_highlighted" : "slider_handle"];
+        image(track, button.x, button.y, button.w, button.h);
+        var position = constrain((value - minimum) / (maximum - minimum), 0, 1);
+        image(handle, floor(button.x + position * (button.w - 8)), button.y, 8, button.h);
+        drawGuiText(label, button.x + button.w / 2, button.y + 6, 1, "center", 255, 255, 255, true);
+    };
     var settingsBack = function() {
         if (menuState.page === "bindings") {
             menuState.page = "controls";
@@ -125,7 +162,7 @@
                 menuState.listening = null;
                 return;
             }
-            if (code > 0 && code < 256 && code !== 80 && code !== 114) {
+            if (code > 0 && code < 256 && code !== 80) {
                 var selected = menuState.listening;
                 for (var i = 0; i < bindingNames.length; i++) {
                     var other = bindingNames[i];
@@ -164,7 +201,7 @@
         }
         if (menuState.page === "options") {
             if (withinMenuButton(settingsButton(0, 1, 70))) {
-                settings.fov = settings.fov >= 110 ? 50 : settings.fov + 10;
+                settings.fov = sliderValue(settingsButton(0, 1, 70), 50, 110);
                 saveSettings();
             } else if (withinMenuButton(settingsButton(0, 2, 105))) {
                 menuState.page = "controls";
@@ -181,7 +218,7 @@
             }
         } else if (menuState.page === "video") {
             if (withinMenuButton(settingsButton(0, 1, 105))) {
-                settings.biomeBlend = (settings.biomeBlend + 1) % 6;
+                settings.biomeBlend = sliderValue(settingsButton(0, 1, 105), 0, 5);
                 biomeBlendRadius = settings.biomeBlend;
                 biomeTintCache = {};
                 biomeTintCacheSize = 0;
@@ -190,9 +227,22 @@
                 }
                 saveSettings();
             } else if (withinMenuButton(settingsButton(0, 1, 132))) {
-                settings.renderDistance = settings.renderDistance >= 12 ? 4 : settings.renderDistance + 2;
+                settings.renderDistance = sliderValue(settingsButton(0, 1, 132), 4, 12);
                 chunkLoadRadius = settings.renderDistance;
                 chunkUnloadRadius = chunkLoadRadius + 2;
+                saveSettings();
+            } else if (withinMenuButton(settingsButton(0, 1, 159))) {
+                settings.particles = (settings.particles + 1) % 3;
+                saveSettings();
+            } else if (withinMenuButton(settingsButton(0, 1, 186))) {
+                settings.showFps = !settings.showFps;
+                saveSettings();
+            } else if (withinMenuButton(settingsButton(0, 1, 213))) {
+                settings.guiScale = (settings.guiScale + 1) % 3;
+                saveSettings();
+            } else if (withinMenuButton(settingsButton(0, 1, 240))) {
+                settings.brightness = sliderValue(settingsButton(0, 1, 240), 0, 100);
+                lightingDrawRevision++;
                 saveSettings();
             } else if (withinMenuButton(settingsButton(0, 1, height - 40))) {
                 settingsBack();
@@ -200,8 +250,21 @@
         } else if (menuState.page === "bindings") {
             for (var row = 0; row < 6; row++) {
                 var index = row + menuState.offset;
-                if (index < bindingNames.length && withinMenuButton(settingsButton(0, 1, 65 + row * 27))) {
+                if (index < bindingNames.length && withinMenuButton(bindingButton(row, false))) {
                     menuState.listening = bindingNames[index];
+                    return;
+                }
+                if (index < bindingNames.length && withinMenuButton(bindingButton(row, true))) {
+                    var resetName = bindingNames[index];
+                    var resetCode = defaultBindings[resetName];
+                    for (var resetIndex = 0; resetIndex < bindingNames.length; resetIndex++) {
+                        var otherName = bindingNames[resetIndex];
+                        if (otherName !== resetName && settings.bindings[otherName] === resetCode) {
+                            settings.bindings[otherName] = settings.bindings[resetName];
+                        }
+                    }
+                    settings.bindings[resetName] = resetCode;
+                    saveSettings();
                     return;
                 }
             }
@@ -241,7 +304,7 @@
             drawWorldButton(settingsButton(0, 1, 143), "Options...", true);
             drawWorldButton(settingsButton(0, 1, 191), "Save and Quit to Title", !worldMenu.busy);
         } else if (menuState.page === "options") {
-            drawWorldButton(settingsButton(0, 1, 70), "FOV: " + settings.fov, true);
+            drawSettingsSlider(settingsButton(0, 1, 70), "FOV: " + settings.fov, settings.fov, 50, 110);
             drawWorldButton(settingsButton(0, 2, 105), "Controls...", true);
             drawWorldButton(settingsButton(1, 2, 105), "Video Settings...", true);
             drawWorldButton(settingsButton(0, 1, height - 40), "Done", true);
@@ -249,8 +312,12 @@
             drawWorldButton(settingsButton(0, 1, 105), "Key Binds...", true);
             drawWorldButton(settingsButton(0, 1, height - 40), "Done", true);
         } else if (menuState.page === "video") {
-            drawWorldButton(settingsButton(0, 1, 105), "Biome Blend: " + settings.biomeBlend, true);
-            drawWorldButton(settingsButton(0, 1, 132), "Render Distance: " + settings.renderDistance, true);
+            drawSettingsSlider(settingsButton(0, 1, 105), "Biome Blend: " + settings.biomeBlend, settings.biomeBlend, 0, 5);
+            drawSettingsSlider(settingsButton(0, 1, 132), "Render Distance: " + settings.renderDistance, settings.renderDistance, 4, 12);
+            drawWorldButton(settingsButton(0, 1, 159), "Particles: " + ["All", "Decreased", "Minimal"][settings.particles], true);
+            drawWorldButton(settingsButton(0, 1, 186), "Show FPS: " + (settings.showFps ? "ON" : "OFF"), true);
+            drawWorldButton(settingsButton(0, 1, 213), "GUI Scale: " + (settings.guiScale || "Auto"), true);
+            drawSettingsSlider(settingsButton(0, 1, 240), "Brightness: " + settings.brightness + "%", settings.brightness, 0, 100);
             drawWorldButton(settingsButton(0, 1, height - 40), "Done", true);
         } else {
             for (var i = 0; i < 6; i++) {
@@ -258,7 +325,9 @@
                 if (index < bindingNames.length) {
                     var name = bindingNames[index];
                     var value = menuState.listening === name ? "> " + keyLabel(settings.bindings[name]) + " <" : keyLabel(settings.bindings[name]);
-                    drawWorldButton(settingsButton(0, 1, 65 + i * 27), bindingLabels[index] + ": " + value, true);
+                    drawGuiText(bindingLabels[index], width / 2 - 140, 71 + i * 27, 1, "left", 255, 255, 255, true);
+                    drawWorldButton(bindingButton(i, false), value, true);
+                    drawWorldButton(bindingButton(i, true), "Reset", settings.bindings[name] !== defaultBindings[name]);
                 }
             }
             drawWorldButton(settingsButton(0, 2, height - 67), "Up", menuState.offset > 0);

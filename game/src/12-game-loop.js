@@ -731,6 +731,9 @@
         isDebug: function() {
             return debugVisible && scene !== "home";
         },
+        showFps: function() {
+            return settings.showFps;
+        },
         click: client.click,
         release: client.release,
         time: {

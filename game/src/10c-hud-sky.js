@@ -139,7 +139,7 @@
     };
 
     var renderHotbar = function() {
-        var unit = min(2, width / (offhand[0] ? 242 : 186));
+        var unit = min(settings.guiScale || 2, width / (offhand[0] ? 242 : 186));
         if (unit >= 1) {
             unit = floor(unit);
         }

@@ -407,6 +407,9 @@
     };
 
     var addParticle = function(particle) {
+        if (settings.particles > 0 && random(1) < (settings.particles === 1 ? 0.5 : 0.9)) {
+            return;
+        }
         if (particles.length >= particleLimit) {
             particles.shift();
         }

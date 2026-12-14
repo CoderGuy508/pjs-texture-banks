@@ -2674,7 +2674,8 @@
         if (!warm && level > 0 && worldClock.skyDarkness > 0) {
             brightness += (1 - brightness) * 0.012 * worldClock.skyDarkness / 11;
         }
-        return warm ? 1 - pow(1 - brightness, 1.65) : brightness;
+        brightness = warm ? 1 - pow(1 - brightness, 1.65) : brightness;
+        return brightness + (1 - brightness) * (settings.brightness / 100) * 0.35;
     };
 
     var exposedFaceLight = function(x, y) {

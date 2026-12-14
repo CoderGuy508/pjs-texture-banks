@@ -1370,6 +1370,9 @@
         var chestCount = openChest ? chestHalves(openChest.x, openChest.y).length : 0;
         var panelHeight = chestCount ? (chestCount === 2 ? 222 : 168) : 166;
         var scale = min(2, min((width - 24) / 176, (height - 24) / panelHeight));
+        if (settings.guiScale) {
+            scale = min(scale, settings.guiScale);
+        }
         if (scale >= 1) {
             scale = max(1, floor(scale));
         }

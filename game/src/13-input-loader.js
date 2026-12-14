@@ -17,7 +17,7 @@ draw = function() {
             fpsStart = now;
         }
         pushStyle();
-        if (!game.isDebug()) {
+        if (!game.isDebug() && game.showFps()) {
             diagnosticPhase = "drawing FPS";
             pixelFont.draw(fpsValue + " FPS", 8, 8, 1, "left", 255, 255, 255, true);
         }
